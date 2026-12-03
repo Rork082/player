@@ -1627,13 +1627,11 @@ function updateTimeDisplay() {
   updateChapterIndicator();
 }
 
-function mediaSessionPlay() { initAnalyser(); audio.play().catch(()=>{}); setPlayButtonState(true); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; }
+function mediaSessionPlay() { try { initAnalyser(); } catch(e) {} if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{}); const pr = audio.play(); if (pr && pr.catch) pr.catch(() => { setTimeout(() => audio.play().catch(()=>{}), 150); }); setPlayButtonState(true); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; }
 function mediaSessionPause() { audio.pause(); setPlayButtonState(false); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; }
 function mediaSessionToggle() { if (audio.paused) mediaSessionPlay(); else mediaSessionPause(); }
 if ('mediaSession' in navigator) {
   try {
-    navigator.mediaSession.setActionHandler('play', mediaSessionPlay);
-    navigator.mediaSession.setActionHandler('pause', mediaSessionPause);
     navigator.mediaSession.setActionHandler('stop', stopPlayback);
     navigator.mediaSession.setActionHandler('previoustrack', () => { const p = getPrevSong(); if (p) playSong(p); });
     navigator.mediaSession.setActionHandler('nexttrack', () => { const n = getNextSong(); if (n) playSong(n); });
@@ -2672,6 +2670,7 @@ function showSeekAnim(btn, text, dir) {
 
 audio.addEventListener('play', () => {
   if (isFadingOut) { clearInterval(fadeOutInterval); fadeOutInterval = null; isFadingOut = false; audio.volume = 1; cancelSleepTimer(); }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
   eqContainer.classList.add('playing'); setPlayButtonState(true);
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
 });
