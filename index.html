@@ -756,6 +756,7 @@ body.folder-dragging *{touch-action:none !important}
   <div class="selection-info"><span id="selectionCount">0</span> <span data-i18n="selection.selected">выбрано</span></div>
   <div class="selection-actions">
     <button class="btn secondary small" id="selectionCancelBtn" data-i18n="btn.cancel">Отмена</button>
+    <button class="btn small danger" id="selectionDeleteBtn" data-i18n="selection.delete">Удалить</button>
     <button class="btn small" id="selectionMoveBtn" data-i18n="selection.move">Переместить</button>
   </div>
 </div>
@@ -768,6 +769,9 @@ const storage = {
 };
 
 /* === SVG ICONS === */
+/* === BUILD === */
+const APP_BUILD = '2.3';
+
 const SVG_ICONS = {
   moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
   zap:'<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
@@ -868,7 +872,7 @@ const TRANSLATIONS = {
     'toast.loopOff':'Повтор выключен',
     'toast.moved':'Перемещено',
     'undo.deleted':'Трек удалён','chapter.noChapters':'Нет треков в папке',
-    'selection.selected':'выбрано','selection.move':'Переместить',
+    'selection.selected':'выбрано','selection.move':'Переместить','selection.delete':'Удалить','selection.delConfirm':'Удалить выбранные треки?','selection.pick':'Выберите треки','toast.restored':'Восстановлено','about.build':'Сборка','eq.custom':'Пользовательский',
     'perm.title':'Добро пожаловать!','perm.intro':'Для работы приложения нужны разрешения:',
     'perm.music':'📁 Доступ к музыке и аудио — для загрузки треков',
     'perm.photos':'🖼 Доступ к фото и видео — для обложек книг',
@@ -926,7 +930,7 @@ const TRANSLATIONS = {
     'toast.loopOff':'Loop off',
     'toast.moved':'Moved',
     'undo.deleted':'Track deleted','chapter.noChapters':'No tracks in folder',
-    'selection.selected':'selected','selection.move':'Move',
+    'selection.selected':'selected','selection.move':'Move','selection.delete':'Delete','selection.delConfirm':'Delete selected tracks?','selection.pick':'Select tracks','toast.restored':'Restored','about.build':'Build','eq.custom':'Custom',
     'perm.title':'Welcome!','perm.intro':'The app needs permissions:',
     'perm.music':'📁 Access to music and audio — to load tracks',
     'perm.photos':'🖼 Access to photos and videos — for book covers',
@@ -960,7 +964,7 @@ function applyLanguage() {
     const val = t(el.dataset.i18nTitle);
     if (val) el.title = val;
   });
-  document.getElementById('aboutText').innerHTML = t('about.text');
+  document.getElementById('aboutText').innerHTML = t('about.text') + '<p style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);color:var(--text2);font-size:13px">' + t('about.build') + ': ' + APP_BUILD + '</p>';
   document.getElementById('devText').innerHTML = t('dev.text');
   document.getElementById('requisitesBox').innerHTML = `
     <div class="req-label">Яндекс · Карта</div>
@@ -1631,13 +1635,15 @@ function mediaSessionPlay() { try { initAnalyser(); } catch(e) {} if (audioCtx &
 function mediaSessionPause() { audio.pause(); setPlayButtonState(false); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; }
 function mediaSessionToggle() { if (audio.paused) mediaSessionPlay(); else mediaSessionPause(); }
 if ('mediaSession' in navigator) {
-  try {
-    navigator.mediaSession.setActionHandler('stop', stopPlayback);
-    navigator.mediaSession.setActionHandler('previoustrack', () => { const p = getPrevSong(); if (p) playSong(p); });
-    navigator.mediaSession.setActionHandler('nexttrack', () => { const n = getNextSong(); if (n) playSong(n); });
-    navigator.mediaSession.setActionHandler('seekbackward', (d) => { audio.currentTime = Math.max(0, audio.currentTime - (d.seekOffset || getSeekStep())); });
-    navigator.mediaSession.setActionHandler('seekforward', (d) => { audio.currentTime = Math.min(audio.duration, audio.currentTime + (d.seekOffset || getSeekStep())); });
-  } catch(e) {}
+  const btSet = (type, fn) => { try { navigator.mediaSession.setActionHandler(type, fn); } catch(e) {} };
+  btSet('play', mediaSessionPlay);
+  btSet('pause', mediaSessionPause);
+  btSet('playpause', mediaSessionToggle);
+  btSet('stop', stopPlayback);
+  btSet('previoustrack', () => { const p = getPrevSong(); if (p) playSong(p); });
+  btSet('nexttrack', () => { const n = getNextSong(); if (n) playSong(n); });
+  btSet('seekbackward', (d) => { audio.currentTime = Math.max(0, audio.currentTime - (d.seekOffset || getSeekStep())); });
+  btSet('seekforward', (d) => { audio.currentTime = Math.min(audio.duration, audio.currentTime + (d.seekOffset || getSeekStep())); });
 }
 document.addEventListener('keydown', (e) => {
   const code = e.code || e.key || '';
@@ -1884,7 +1890,12 @@ const EQ_PRESETS = {
 const EQ_PRESET_IDS = ['flat','bassboost','vocal','pop','rock'];
 let currentEqPreset = storage.get('ap-eq-preset', 'flat');
 function applyEQPreset(key) {
-  const preset = EQ_PRESETS[key] || EQ_PRESETS.flat;
+  let preset;
+  if (key === 'custom') {
+    preset = { bass: Number(storage.get('ap-eq-bass', '0')) || 0, mid: Number(storage.get('ap-eq-mid', '0')) || 0, treble: Number(storage.get('ap-eq-treble', '0')) || 0 };
+  } else {
+    preset = EQ_PRESETS[key] || EQ_PRESETS.flat;
+  }
   eqBass = preset.bass; eqMid = preset.mid; eqTreble = preset.treble;
   if (bassFilter) bassFilter.gain.value = eqBass;
   if (midFilter) midFilter.gain.value = eqMid;
@@ -1913,6 +1924,11 @@ function buildEQPanel() {
     btn.addEventListener('click', () => applyEQPreset(id));
     grid.appendChild(btn);
   });
+  const customBtn = document.createElement('button');
+  customBtn.className = 'eq-preset-btn'; customBtn.dataset.preset = 'custom';
+  customBtn.textContent = t('eq.custom');
+  customBtn.addEventListener('click', () => applyEQPreset('custom'));
+  grid.appendChild(customBtn);
   applyEQPreset(currentEqPreset);
 }
 function bindEQSlider(id, band) {
@@ -1924,9 +1940,9 @@ function bindEQSlider(id, band) {
     if (band === 'mid') { eqMid = val; if (midFilter) midFilter.gain.value = val; storage.set('ap-eq-mid', String(val)); }
     if (band === 'treble') { eqTreble = val; if (trebleFilter) trebleFilter.gain.value = val; storage.set('ap-eq-treble', String(val)); }
     document.getElementById(id+'Val').textContent = `${val>0?'+':''}${val} dB`;
-    currentEqPreset = null;
+    currentEqPreset = 'custom';
     storage.set('ap-eq-preset', 'custom');
-    document.querySelectorAll('#eqPresetGrid .eq-preset-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#eqPresetGrid .eq-preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === 'custom'));
   });
 }
 bindEQSlider('eqBass', 'bass');
@@ -2174,7 +2190,7 @@ function updateSelectionBar() {
 }
 document.getElementById('selectionCancelBtn').addEventListener('click', exitSelectionMode);
 document.getElementById('selectionMoveBtn').addEventListener('click', () => {
-  if (selectedIds.size === 0) { showToast('Выберите треки'); return; }
+  if (selectedIds.size === 0) { showToast(t('selection.pick')); return; }
   moveMode = 'multi';
   movingSongId = null;
   movingFolderPath = '';
@@ -2182,6 +2198,36 @@ document.getElementById('selectionMoveBtn').addEventListener('click', () => {
   document.getElementById('moveFolderName').textContent = `${selectedIds.size} трек(ов)`;
   buildMoveTree();
   showModal('moveFolderModal');
+});
+
+document.getElementById('selectionDeleteBtn').addEventListener('click', async () => {
+  if (selectedIds.size === 0) { showToast(t('selection.pick')); return; }
+  if (!confirm(`${t('selection.delConfirm')} (${selectedIds.size})`)) return;
+  const targets = songs.filter(s => selectedIds.has(s.id));
+  if (targets.length === 0) return;
+  const snapshots = targets.map(s => ({name: s.name, album: s.album, duration: s.duration, hash: s.hash, blob: s.blob, date: s.date}));
+  const curId = currentIndex >= 0 && songs[currentIndex] ? songs[currentIndex].id : null;
+  showLoading(t('toast.deleted') + '…');
+  for (const s of targets) {
+    try { await dbDelete(s.id); } catch(e) {}
+    try { localStorage.removeItem('ap-pos-' + s.id); } catch(e) {}
+    favorites.delete(s.id);
+  }
+  storage.set('ap-favorites', JSON.stringify(Array.from(favorites)));
+  if (curId && selectedIds.has(curId)) {
+    stopPlayback(); currentIndex = -1;
+    if (currentUrl) { URL.revokeObjectURL(currentUrl); currentUrl = null; }
+    audio.removeAttribute('src'); updatePlayerUI(null);
+  }
+  exitSelectionMode();
+  hideLoading();
+  await loadLibrary();
+  showToast(`${t('toast.deleted')}: ${targets.length}`);
+  showUndo(`${t('undo.deleted')} (${targets.length})`, async () => {
+    for (const snap of snapshots) { try { await dbAdd(snap); } catch(e) { console.error(e); } }
+    await loadLibrary();
+    showToast(t('toast.restored'));
+  });
 });
 
 async function moveSelectedTracks(destAlbum) {
