@@ -3375,5 +3375,165 @@ document.getElementById('permContinue').addEventListener('click', () => {
   await restoreLastMode();
 })();
 </script>
+<!-- === СБОРКА 2.2 · BLUETOOTH (New Bee + обычные колонки) === -->
+<style>
+  #ap-bt-status.ok{color:var(--accent);font-weight:600}
+</style>
+<script>
+(function(){
+  'use strict';
+  var BT_OK = ('bluetooth' in navigator) && window.isSecureContext;
+
+  /* --- переводы --- */
+  var L = {
+    ru:{label:'Bluetooth-устройство',connect:'Подключить',disconnect:'Отключить',
+        searching:'Поиск устройств…',none:'Не подключено',last:'Последнее',
+        off:'Устройство отключено',cancel:'Выбор отменён',err:'Ошибка: ',
+        unsup:'Web Bluetooth недоступен (нужен Chrome по HTTPS)'},
+    en:{label:'Bluetooth device',connect:'Connect',disconnect:'Disconnect',
+        searching:'Searching…',none:'Not connected',last:'Last',
+        off:'Device disconnected',cancel:'Cancelled',err:'Error: ',
+        unsup:'Web Bluetooth unavailable (needs Chrome over HTTPS)'}
+  };
+  function btLang(){
+    try{ if(typeof currentLang === 'string') return currentLang; }catch(e){}
+    var a = document.querySelector('.lang-switch button.active');
+    return (a && a.dataset.lang) || 'ru';
+  }
+  function T(k){ return (L[btLang()] || L.ru)[k] || L.ru[k]; }
+
+  /* --- хранилище (app storage с запасным localStorage) --- */
+  function stGet(k){
+    try{ var v = storage.get(k, null); if(v !== null && v !== undefined) return v; }catch(e){}
+    try{ return localStorage.getItem(k); }catch(e){}
+    return null;
+  }
+  function stSet(k, v){
+    try{ storage.set(k, v); return; }catch(e){}
+    try{ localStorage.setItem(k, v); }catch(e){}
+  }
+
+  /* --- тост (app showToast с запасным вариантом) --- */
+  function toast(msg){
+    try{ if(typeof showToast === 'function'){ showToast(msg); return; } }catch(e){}
+    try{
+      var d = document.getElementById('toast');
+      if(d){ d.textContent = msg; d.classList.add('show');
+        clearTimeout(toast._h);
+        toast._h = setTimeout(function(){ d.classList.remove('show'); }, 2500);
+        return; }
+    }catch(e){}
+    console.log(msg);
+  }
+
+  /* --- состояние --- */
+  var state = { device:null, battChar:null, batt:null,
+                name: stGet('ap-bt-name') || '', busy:false };
+  var row, btn, status;
+
+  /* --- разметка: строка в «Основном» после «Сжатия WAV» --- */
+  function buildUI(){
+    var sect = document.getElementById('sect-general');
+    if(!sect || document.getElementById('ap-bt-row')) return;
+    row = document.createElement('div');
+    row.className = 'settings-row';
+    row.id = 'ap-bt-row';
+    row.innerHTML =
+      '<div><div class="label">' + T('label') + '</div>' +
+      '<div class="desc" id="ap-bt-status">' + T('none') + '</div></div>' +
+      '<button class="btn secondary" id="ap-bt-btn">' + T('connect') + '</button>';
+    var anchor = document.getElementById('compressToggle');
+    var anchorRow = anchor && anchor.closest ? anchor.closest('.settings-row') : null;
+    if(anchorRow && anchorRow.parentNode === sect) anchorRow.insertAdjacentElement('afterend', row);
+    else sect.appendChild(row);
+    btn = document.getElementById('ap-bt-btn');
+    status = document.getElementById('ap-bt-status');
+    btn.addEventListener('click', connectBT);
+  }
+
+  function updateUI(){
+    if(!status) buildUI();
+    if(!status) return;
+    if(!BT_OK){
+      btn.style.display = 'none';
+      status.textContent = T('unsup');
+      status.classList.remove('ok');
+      return;
+    }
+    btn.style.display = '';
+    if(state.device){
+      btn.textContent = T('disconnect');
+      status.textContent = state.name + (state.batt !== null ? ' · ' + state.batt + '%' : '');
+      status.classList.add('ok');
+    } else {
+      btn.textContent = T('connect');
+      status.textContent = state.busy ? T('searching')
+        : (state.name ? T('last') + ': ' + state.name : T('none'));
+      status.classList.remove('ok');
+    }
+  }
+
+  function onLost(){
+    state.device = null; state.battChar = null; state.batt = null;
+    toast(T('off'));
+    updateUI();
+  }
+
+  /* --- подключение: показывает все BLE-устройства (New Bee и колонки) --- */
+  async function connectBT(){
+    if(state.device){ state.device.gatt.disconnect(); return; }
+    if(!BT_OK){ toast(T('unsup')); return; }
+    state.busy = true; updateUI();
+    try{
+      state.device = await navigator.bluetooth.requestDevice({
+        acceptAllDevices: true,
+        optionalServices: ['battery_service']
+      });
+      state.device.addEventListener('gattserverdisconnected', onLost);
+      var server = await state.device.gatt.connect();
+      state.name = state.device.name || 'Bluetooth';
+      stSet('ap-bt-name', state.name);
+      try{
+        var svc = await server.getPrimaryService('battery_service');
+        state.battChar = await svc.getCharacteristic('battery_level');
+        var read = async function(){
+          try{
+            var v = await state.battChar.readValue();
+            state.batt = v.getUint8(0);
+            updateUI();
+          }catch(e){}
+        };
+        await read();
+        await state.battChar.startNotifications();
+        state.battChar.addEventListener('characteristicvaluechanged', read);
+      }catch(e){ state.batt = null; }
+      toast('✓ ' + state.name);
+    }catch(err){
+      if(state.device && state.device.gatt.connected !== true) state.device = null;
+      toast(err && err.name === 'NotFoundError' ? T('cancel')
+        : T('err') + ((err && (err.message || err.name)) || ''));
+    }
+    state.busy = false; updateUI();
+  }
+
+  /* --- перерисовка при смене языка --- */
+  try{
+    if(typeof applyLanguage === 'function'){
+      var _al = applyLanguage;
+      applyLanguage = function(){ _al(); updateUI(); };
+    }
+  }catch(e){}
+  document.addEventListener('click', function(e){
+    if(e.target.closest && e.target.closest('.lang-switch button')) setTimeout(updateUI, 0);
+  }, true);
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', function(){ buildUI(); updateUI(); });
+  } else {
+    buildUI(); updateUI();
+  }
+})();
+</script>
+<!-- === КОНЕЦ СБОРКИ 2.2 === -->
 </body>
 </html>
