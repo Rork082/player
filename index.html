@@ -876,7 +876,7 @@ const TRANSLATIONS = {
     'perm.note':'При первом выборе файлов система покажет запрос. Пожалуйста, разрешите доступ.',
     'perm.continue':'Продолжить',
     'about.title':'О приложении',
-    'about.text':'<h4>Аудиоплеер</h4><p>Полнофункциональный плеер для <strong>музыки</strong> и <strong>аудиокниг</strong> в браузере.</p><h4>Возможности</h4><ul><li>Два независимых плеера с отдельными темами</li><li>12 цветовых тем и 8 стилей эквалайзера</li><li>Реальный эквалайзер Bass / Mid / Treble</li><li>Таймер сна и «Отмотка при паузе»</li><li>Треки-главы для аудиокниг</li><li>Избранное, обложки, папки</li><li>Рингтоны из песен</li><li>Мультивыделение и перемещение</li></ul><h4>Данные</h4><p>Всё хранится <strong>локально на устройстве</strong>.</p><h4>Версия</h4><p>Сборка: <strong>2.4</strong></p>',
+    'about.text':'<h4>Аудиоплеер</h4><p>Полнофункциональный плеер для <strong>музыки</strong> и <strong>аудиокниг</strong> в браузере.</p><h4>Возможности</h4><ul><li>Два независимых плеера с отдельными темами</li><li>12 цветовых тем и 8 стилей эквалайзера</li><li>Реальный эквалайзер Bass / Mid / Treble</li><li>Таймер сна и «Отмотка при паузе»</li><li>Треки-главы для аудиокниг</li><li>Избранное, обложки, папки</li><li>Рингтоны из песен</li><li>Мультивыделение и перемещение</li></ul><h4>Данные</h4><p>Всё хранится <strong>локально на устройстве</strong>.</p><h4>Версия</h4><p>Сборка: <strong>2.5</strong></p>',
     'dev.title':'О разработчике',
     'dev.text':'<h4>Спасибо за использование!</h4><p>Приложение <strong>полностью бесплатное</strong> и создано для всех, кто ценит музыку и аудиокниги.</p><p>Никакой рекламы, подписок и скрытых платежей.</p><h4>Поддержать разработчика</h4><p>Если приложение полезно — можно поддержать его развитие переводом на карту:</p>'
   },
@@ -934,7 +934,7 @@ const TRANSLATIONS = {
     'perm.note':'When you pick files, the system will prompt. Please allow access.',
     'perm.continue':'Continue',
     'about.title':'About',
-    'about.text':'<h4>Audio Player</h4><p>Full-featured player for <strong>music</strong> and <strong>audiobooks</strong>.</p><h4>Features</h4><ul><li>Two independent players with separate themes</li><li>12 color themes and 8 equalizer styles</li><li>Real Bass / Mid / Treble equalizer</li><li>Sleep timer and "Rewind on pause"</li><li>Chapter-tracks for audiobooks</li><li>Favorites, covers, folders</li><li>Ringtones from songs</li><li>Multi-select and move</li></ul><h4>Data</h4><p>Everything stored <strong>locally on device</strong>.</p><h4>Version</h4><p>Build: <strong>2.4</strong></p>',
+    'about.text':'<h4>Audio Player</h4><p>Full-featured player for <strong>music</strong> and <strong>audiobooks</strong>.</p><h4>Features</h4><ul><li>Two independent players with separate themes</li><li>12 color themes and 8 equalizer styles</li><li>Real Bass / Mid / Treble equalizer</li><li>Sleep timer and "Rewind on pause"</li><li>Chapter-tracks for audiobooks</li><li>Favorites, covers, folders</li><li>Ringtones from songs</li><li>Multi-select and move</li></ul><h4>Data</h4><p>Everything stored <strong>locally on device</strong>.</p><h4>Version</h4><p>Build: <strong>2.5</strong></p>',
     'dev.title':'Developer',
     'dev.text':'<h4>Thank you!</h4><p>This app is <strong>completely free</strong> and made for everyone who loves music and audiobooks.</p><p>No ads, subscriptions or hidden fees.</p><h4>Support the developer</h4><p>If the app is useful — you can support its development with a card transfer:</p>'
   }
@@ -1264,6 +1264,15 @@ function dbPutCover(key, blob) { return new Promise((r,j) => {
     tx.onerror = () => j(tx.error);
     tx.onabort = () => j(tx.error);
   } catch(e) { j(e); }
+}); }
+function dbGetCoverKeys() { return new Promise((r) => {
+  if (!db) return r([]);
+  try {
+    const tx = db.transaction(STORE_COVERS, 'readonly');
+    const q = tx.objectStore(STORE_COVERS).getAllKeys();
+    q.onsuccess = () => r(q.result || []);
+    q.onerror = () => r([]);
+  } catch(e) { r([]); }
 }); }
 function dbGetCover(key) { return new Promise((r,j) => {
   if (!db) return r(null);
@@ -2450,12 +2459,30 @@ async function findCoverBlob(album) {
     tried.add(path);
     try {
       const blob = await dbGetCover(path);
-      if (blob) return blob;
+      if (blob && blob.size > 0) return blob;
     } catch(e) {}
     const parts = path.split('/');
     parts.pop();
     path = parts.join('/');
   }
+  try {
+    const root = await dbGetCover('');
+    if (root && root.size > 0) return root;
+  } catch(e) {}
+  try {
+    const wanted = (album || '').split('/').filter(Boolean).pop();
+    if (wanted) {
+      const keys = await dbGetCoverKeys();
+      const base = wanted.toLowerCase();
+      for (const k of keys) {
+        const seg = String(k).split('/').filter(Boolean).pop();
+        if (seg && seg.toLowerCase() === base) {
+          const blob = await dbGetCover(k);
+          if (blob && blob.size > 0) return blob;
+        }
+      }
+    }
+  } catch(e) {}
   return null;
 }
 async function showCoverForAlbum(album) {
@@ -2463,6 +2490,7 @@ async function showCoverForAlbum(album) {
   if (key === currentCoverKey && currentCoverUrl) return;
   currentCoverKey = key;
   if (currentCoverUrl) { try { URL.revokeObjectURL(currentCoverUrl); } catch(e) {} currentCoverUrl = null; }
+  abCoverImg.onerror = () => { abTitleBar.classList.remove('has-cover'); try { abCoverImg.removeAttribute('src'); } catch(e) {} };
   if (!key) {
     abTitleBar.classList.remove('has-cover');
     abCoverImg.removeAttribute('src');
@@ -2502,10 +2530,14 @@ function pickAudioFolder() {
 async function processFolderItems(items, basePath) {
   const audioItems = [];
   const imageByFolder = {};
+  const imageCandidates = {};
   for (const item of items) {
     const parts = (item.relativePath || item.file.name).split('/');
     const folder = parts.length > 1 ? parts.slice(0, -1).join('/') : '';
-    if (isImage(item.file)) { if (!imageByFolder[folder]) imageByFolder[folder] = item.file; }
+    if (isImage(item.file)) {
+      if (!imageByFolder[folder]) { imageByFolder[folder] = item.file; imageCandidates[folder] = []; }
+      imageCandidates[folder].push(item.file);
+    }
     else if (isLikelyAudio(item.file)) audioItems.push(item);
   }
   const audioGroups = {};
@@ -2519,15 +2551,32 @@ async function processFolderItems(items, basePath) {
     const targetPath = basePath ? (folder ? `${basePath}/${folder}` : basePath) : folder;
     await handleUpload(audioGroups[folder], targetPath);
   }
+  const scoreImg = f => {
+    const n = (f.name || '').toLowerCase();
+    let s = 0;
+    if (/cover|front|folder|poster|обложк/i.test(n)) s += 100;
+    if (/\.(jpg|jpeg|png|webp)$/i.test(n)) s += 10;
+    try { s += Math.min(50, Math.round(f.size / 200000)); } catch(e) {}
+    return s;
+  };
+  const savedCovers = [];
   for (const folder in imageByFolder) {
     const targetPath = basePath ? (folder ? `${basePath}/${folder}` : basePath) : folder;
-    try { const existing = await dbGetCover(targetPath); if (!existing) await dbPutCover(targetPath, imageByFolder[folder]); } catch(e) {}
+    let pick = imageByFolder[folder];
+    const cands = imageCandidates[folder] || [];
+    if (cands.length > 1) {
+      let best = null, bestScore = -1;
+      for (const f of cands) { const sc = scoreImg(f); if (sc > bestScore) { bestScore = sc; best = f; } }
+      if (best) pick = best;
+    }
+    try { await dbPutCover(targetPath, pick); if (pick && pick.size > 0) savedCovers.push(pick.name); } catch(e) {}
   }
   currentCoverKey = null;
   if (playerMode === 'audiobooks' && currentIndex >= 0) {
     const s = songs[currentIndex];
     if (s) showCoverForAlbum(s.album || '');
   }
+  if (savedCovers.length) showToast('🖼 ' + savedCovers.join(', '));
 }
 document.getElementById('fileInputBtn').addEventListener('click', async () => {
   const items = await pickAudioFiles();
