@@ -756,7 +756,7 @@ body.folder-dragging *{touch-action:none !important}
   <div class="selection-info"><span id="selectionCount">0</span> <span data-i18n="selection.selected">выбрано</span></div>
   <div class="selection-actions">
     <button class="btn secondary small" id="selectionCancelBtn" data-i18n="btn.cancel">Отмена</button>
-    <button class="btn small danger" id="selectionDeleteBtn" data-i18n="selection.delete">Удалить</button>
+    <button class="btn secondary small" id="selectionDeleteBtn" data-i18n="btn.delete" style="color:#e94560">Удалить</button>
     <button class="btn small" id="selectionMoveBtn" data-i18n="selection.move">Переместить</button>
   </div>
 </div>
@@ -769,9 +769,6 @@ const storage = {
 };
 
 /* === SVG ICONS === */
-/* === BUILD === */
-const APP_BUILD = '2.3';
-
 const SVG_ICONS = {
   moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
   zap:'<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
@@ -858,7 +855,7 @@ const TRANSLATIONS = {
     'cutter.pick':'Выберите песню','cutter.start':'Начало (сек)','cutter.end':'Конец (сек)',
     'theme.color':'Цветовая тема','theme.eq':'Стиль эквалайзера',
     'eq.presets':'Пресеты','eq.bands':'Частоты','eq.bass':'Бас','eq.mid':'Середина','eq.treble':'Верх',
-    'eq.flat':'Плоский','eq.bassboost':'Бас-буст','eq.vocal':'Вокал','eq.pop':'Поп','eq.rock':'Рок',
+    'eq.flat':'Плоский','eq.bassboost':'Бас-буст','eq.vocal':'Вокал','eq.pop':'Поп','eq.rock':'Рок','eq.custom':'Своё',
     'lib.favorites':'Избранное','lib.folder':'папка','lib.tracks':'трек.','lib.empty':'В этой папке пока ничего нет.',
     'toast.added':'Добавлено','toast.saved':'Сохранено','toast.deleted':'Удалено','toast.copied':'скопировано',
     'toast.noFiles':'Ничего не добавлено','toast.needFiles':'Сначала загрузите музыку','toast.noTracks':'Нет треков',
@@ -872,14 +869,14 @@ const TRANSLATIONS = {
     'toast.loopOff':'Повтор выключен',
     'toast.moved':'Перемещено',
     'undo.deleted':'Трек удалён','chapter.noChapters':'Нет треков в папке',
-    'selection.selected':'выбрано','selection.move':'Переместить','selection.delete':'Удалить','selection.delConfirm':'Удалить выбранные треки?','selection.pick':'Выберите треки','toast.restored':'Восстановлено','about.build':'Сборка','eq.custom':'Пользовательский',
+    'selection.selected':'выбрано','selection.move':'Переместить','selection.deleteConfirm':'Удалить выбранные треки?','selection.deleted':'Удалено',
     'perm.title':'Добро пожаловать!','perm.intro':'Для работы приложения нужны разрешения:',
     'perm.music':'📁 Доступ к музыке и аудио — для загрузки треков',
     'perm.photos':'🖼 Доступ к фото и видео — для обложек книг',
     'perm.note':'При первом выборе файлов система покажет запрос. Пожалуйста, разрешите доступ.',
     'perm.continue':'Продолжить',
     'about.title':'О приложении',
-    'about.text':'<h4>Аудиоплеер</h4><p>Полнофункциональный плеер для <strong>музыки</strong> и <strong>аудиокниг</strong> в браузере.</p><h4>Возможности</h4><ul><li>Два независимых плеера с отдельными темами</li><li>12 цветовых тем и 8 стилей эквалайзера</li><li>Реальный эквалайзер Bass / Mid / Treble</li><li>Таймер сна и «Отмотка при паузе»</li><li>Треки-главы для аудиокниг</li><li>Избранное, обложки, папки</li><li>Рингтоны из песен</li><li>Мультивыделение и перемещение</li></ul><h4>Данные</h4><p>Всё хранится <strong>локально на устройстве</strong>.</p>',
+    'about.text':'<h4>Аудиоплеер</h4><p>Полнофункциональный плеер для <strong>музыки</strong> и <strong>аудиокниг</strong> в браузере.</p><h4>Возможности</h4><ul><li>Два независимых плеера с отдельными темами</li><li>12 цветовых тем и 8 стилей эквалайзера</li><li>Реальный эквалайзер Bass / Mid / Treble</li><li>Таймер сна и «Отмотка при паузе»</li><li>Треки-главы для аудиокниг</li><li>Избранное, обложки, папки</li><li>Рингтоны из песен</li><li>Мультивыделение и перемещение</li></ul><h4>Данные</h4><p>Всё хранится <strong>локально на устройстве</strong>.</p><h4>Версия</h4><p>Сборка: <strong>2.4</strong></p>',
     'dev.title':'О разработчике',
     'dev.text':'<h4>Спасибо за использование!</h4><p>Приложение <strong>полностью бесплатное</strong> и создано для всех, кто ценит музыку и аудиокниги.</p><p>Никакой рекламы, подписок и скрытых платежей.</p><h4>Поддержать разработчика</h4><p>Если приложение полезно — можно поддержать его развитие переводом на карту:</p>'
   },
@@ -916,7 +913,7 @@ const TRANSLATIONS = {
     'cutter.pick':'Choose song','cutter.start':'Start (sec)','cutter.end':'End (sec)',
     'theme.color':'Color theme','theme.eq':'Equalizer style',
     'eq.presets':'Presets','eq.bands':'Bands','eq.bass':'Bass','eq.mid':'Mid','eq.treble':'Treble',
-    'eq.flat':'Flat','eq.bassboost':'Bass Boost','eq.vocal':'Vocal','eq.pop':'Pop','eq.rock':'Rock',
+    'eq.flat':'Flat','eq.bassboost':'Bass Boost','eq.vocal':'Vocal','eq.pop':'Pop','eq.rock':'Rock','eq.custom':'Own',
     'lib.favorites':'Favorites','lib.folder':'folder','lib.tracks':'tracks','lib.empty':'Nothing here yet.',
     'toast.added':'Added','toast.saved':'Saved','toast.deleted':'Deleted','toast.copied':'copied',
     'toast.noFiles':'Nothing added','toast.needFiles':'Load music first','toast.noTracks':'No tracks',
@@ -930,14 +927,14 @@ const TRANSLATIONS = {
     'toast.loopOff':'Loop off',
     'toast.moved':'Moved',
     'undo.deleted':'Track deleted','chapter.noChapters':'No tracks in folder',
-    'selection.selected':'selected','selection.move':'Move','selection.delete':'Delete','selection.delConfirm':'Delete selected tracks?','selection.pick':'Select tracks','toast.restored':'Restored','about.build':'Build','eq.custom':'Custom',
+    'selection.selected':'selected','selection.move':'Move','selection.deleteConfirm':'Delete selected tracks?','selection.deleted':'Deleted',
     'perm.title':'Welcome!','perm.intro':'The app needs permissions:',
     'perm.music':'📁 Access to music and audio — to load tracks',
     'perm.photos':'🖼 Access to photos and videos — for book covers',
     'perm.note':'When you pick files, the system will prompt. Please allow access.',
     'perm.continue':'Continue',
     'about.title':'About',
-    'about.text':'<h4>Audio Player</h4><p>Full-featured player for <strong>music</strong> and <strong>audiobooks</strong>.</p><h4>Features</h4><ul><li>Two independent players with separate themes</li><li>12 color themes and 8 equalizer styles</li><li>Real Bass / Mid / Treble equalizer</li><li>Sleep timer and "Rewind on pause"</li><li>Chapter-tracks for audiobooks</li><li>Favorites, covers, folders</li><li>Ringtones from songs</li><li>Multi-select and move</li></ul><h4>Data</h4><p>Everything stored <strong>locally on device</strong>.</p>',
+    'about.text':'<h4>Audio Player</h4><p>Full-featured player for <strong>music</strong> and <strong>audiobooks</strong>.</p><h4>Features</h4><ul><li>Two independent players with separate themes</li><li>12 color themes and 8 equalizer styles</li><li>Real Bass / Mid / Treble equalizer</li><li>Sleep timer and "Rewind on pause"</li><li>Chapter-tracks for audiobooks</li><li>Favorites, covers, folders</li><li>Ringtones from songs</li><li>Multi-select and move</li></ul><h4>Data</h4><p>Everything stored <strong>locally on device</strong>.</p><h4>Version</h4><p>Build: <strong>2.4</strong></p>',
     'dev.title':'Developer',
     'dev.text':'<h4>Thank you!</h4><p>This app is <strong>completely free</strong> and made for everyone who loves music and audiobooks.</p><p>No ads, subscriptions or hidden fees.</p><h4>Support the developer</h4><p>If the app is useful — you can support its development with a card transfer:</p>'
   }
@@ -964,7 +961,7 @@ function applyLanguage() {
     const val = t(el.dataset.i18nTitle);
     if (val) el.title = val;
   });
-  document.getElementById('aboutText').innerHTML = t('about.text') + '<p style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);color:var(--text2);font-size:13px">' + t('about.build') + ': ' + APP_BUILD + '</p>';
+  document.getElementById('aboutText').innerHTML = t('about.text');
   document.getElementById('devText').innerHTML = t('dev.text');
   document.getElementById('requisitesBox').innerHTML = `
     <div class="req-label">Яндекс · Карта</div>
@@ -1635,15 +1632,16 @@ function mediaSessionPlay() { try { initAnalyser(); } catch(e) {} if (audioCtx &
 function mediaSessionPause() { audio.pause(); setPlayButtonState(false); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; }
 function mediaSessionToggle() { if (audio.paused) mediaSessionPlay(); else mediaSessionPause(); }
 if ('mediaSession' in navigator) {
-  const btSet = (type, fn) => { try { navigator.mediaSession.setActionHandler(type, fn); } catch(e) {} };
-  btSet('play', mediaSessionPlay);
-  btSet('pause', mediaSessionPause);
-  btSet('playpause', mediaSessionToggle);
-  btSet('stop', stopPlayback);
-  btSet('previoustrack', () => { const p = getPrevSong(); if (p) playSong(p); });
-  btSet('nexttrack', () => { const n = getNextSong(); if (n) playSong(n); });
-  btSet('seekbackward', (d) => { audio.currentTime = Math.max(0, audio.currentTime - (d.seekOffset || getSeekStep())); });
-  btSet('seekforward', (d) => { audio.currentTime = Math.min(audio.duration, audio.currentTime + (d.seekOffset || getSeekStep())); });
+  try {
+    try { navigator.mediaSession.setActionHandler('play', () => { try { if (!audio.src) { const n = getNextSong(); if (n) playSong(n); } else mediaSessionPlay(); } catch(e) {} }); } catch(e) {}
+    try { navigator.mediaSession.setActionHandler('pause', () => { try { mediaSessionPause(); } catch(e) {} }); } catch(e) {}
+    try { navigator.mediaSession.setActionHandler('playpause', () => { try { mediaSessionToggle(); } catch(e) {} }); } catch(e) {}
+    navigator.mediaSession.setActionHandler('stop', stopPlayback);
+    navigator.mediaSession.setActionHandler('previoustrack', () => { const p = getPrevSong(); if (p) playSong(p); });
+    navigator.mediaSession.setActionHandler('nexttrack', () => { const n = getNextSong(); if (n) playSong(n); });
+    navigator.mediaSession.setActionHandler('seekbackward', (d) => { audio.currentTime = Math.max(0, audio.currentTime - (d.seekOffset || getSeekStep())); });
+    navigator.mediaSession.setActionHandler('seekforward', (d) => { audio.currentTime = Math.min(audio.duration, audio.currentTime + (d.seekOffset || getSeekStep())); });
+  } catch(e) {}
 }
 document.addEventListener('keydown', (e) => {
   const code = e.code || e.key || '';
@@ -1887,16 +1885,17 @@ const EQ_PRESETS = {
   pop:{bass:3,mid:2,treble:4},
   rock:{bass:5,mid:-1,treble:4}
 };
-const EQ_PRESET_IDS = ['flat','bassboost','vocal','pop','rock'];
+const EQ_PRESET_IDS = ['flat','bassboost','vocal','pop','rock','custom'];
 let currentEqPreset = storage.get('ap-eq-preset', 'flat');
 function applyEQPreset(key) {
-  let preset;
   if (key === 'custom') {
-    preset = { bass: Number(storage.get('ap-eq-bass', '0')) || 0, mid: Number(storage.get('ap-eq-mid', '0')) || 0, treble: Number(storage.get('ap-eq-treble', '0')) || 0 };
+    eqBass = Number(storage.get('ap-eq-bass', '0')) || 0;
+    eqMid = Number(storage.get('ap-eq-mid', '0')) || 0;
+    eqTreble = Number(storage.get('ap-eq-treble', '0')) || 0;
   } else {
-    preset = EQ_PRESETS[key] || EQ_PRESETS.flat;
+    const preset = EQ_PRESETS[key] || EQ_PRESETS.flat;
+    eqBass = preset.bass; eqMid = preset.mid; eqTreble = preset.treble;
   }
-  eqBass = preset.bass; eqMid = preset.mid; eqTreble = preset.treble;
   if (bassFilter) bassFilter.gain.value = eqBass;
   if (midFilter) midFilter.gain.value = eqMid;
   if (trebleFilter) trebleFilter.gain.value = eqTreble;
@@ -1924,11 +1923,6 @@ function buildEQPanel() {
     btn.addEventListener('click', () => applyEQPreset(id));
     grid.appendChild(btn);
   });
-  const customBtn = document.createElement('button');
-  customBtn.className = 'eq-preset-btn'; customBtn.dataset.preset = 'custom';
-  customBtn.textContent = t('eq.custom');
-  customBtn.addEventListener('click', () => applyEQPreset('custom'));
-  grid.appendChild(customBtn);
   applyEQPreset(currentEqPreset);
 }
 function bindEQSlider(id, band) {
@@ -1940,7 +1934,7 @@ function bindEQSlider(id, band) {
     if (band === 'mid') { eqMid = val; if (midFilter) midFilter.gain.value = val; storage.set('ap-eq-mid', String(val)); }
     if (band === 'treble') { eqTreble = val; if (trebleFilter) trebleFilter.gain.value = val; storage.set('ap-eq-treble', String(val)); }
     document.getElementById(id+'Val').textContent = `${val>0?'+':''}${val} dB`;
-    currentEqPreset = 'custom';
+    currentEqPreset = null;
     storage.set('ap-eq-preset', 'custom');
     document.querySelectorAll('#eqPresetGrid .eq-preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === 'custom'));
   });
@@ -2190,7 +2184,7 @@ function updateSelectionBar() {
 }
 document.getElementById('selectionCancelBtn').addEventListener('click', exitSelectionMode);
 document.getElementById('selectionMoveBtn').addEventListener('click', () => {
-  if (selectedIds.size === 0) { showToast(t('selection.pick')); return; }
+  if (selectedIds.size === 0) { showToast('Выберите треки'); return; }
   moveMode = 'multi';
   movingSongId = null;
   movingFolderPath = '';
@@ -2199,34 +2193,30 @@ document.getElementById('selectionMoveBtn').addEventListener('click', () => {
   buildMoveTree();
   showModal('moveFolderModal');
 });
-
 document.getElementById('selectionDeleteBtn').addEventListener('click', async () => {
-  if (selectedIds.size === 0) { showToast(t('selection.pick')); return; }
-  if (!confirm(`${t('selection.delConfirm')} (${selectedIds.size})`)) return;
-  const targets = songs.filter(s => selectedIds.has(s.id));
-  if (targets.length === 0) return;
-  const snapshots = targets.map(s => ({name: s.name, album: s.album, duration: s.duration, hash: s.hash, blob: s.blob, date: s.date}));
-  const curId = currentIndex >= 0 && songs[currentIndex] ? songs[currentIndex].id : null;
-  showLoading(t('toast.deleted') + '…');
-  for (const s of targets) {
-    try { await dbDelete(s.id); } catch(e) {}
-    try { localStorage.removeItem('ap-pos-' + s.id); } catch(e) {}
-    favorites.delete(s.id);
+  if (selectedIds.size === 0) { showToast(t('selection.selected')); return; }
+  if (!confirm(`${t('selection.deleteConfirm')} (${selectedIds.size})`)) return;
+  const toDelete = songs.filter(x => selectedIds.has(x.id));
+  const snapshots = toDelete.map(x => ({name:x.name, album:x.album, duration:x.duration, hash:x.hash, blob:x.blob, date:x.date}));
+  let done = 0;
+  for (const song of toDelete) {
+    const idx = songs.indexOf(song);
+    if (idx < 0) continue;
+    if (currentIndex === idx) { stopPlayback(); currentIndex = -1; if (currentUrl) { URL.revokeObjectURL(currentUrl); currentUrl = null; } audio.removeAttribute('src'); updatePlayerUI(null); }
+    else if (currentIndex > idx) currentIndex--;
+    try { localStorage.removeItem('ap-pos-' + song.id); } catch(e) {}
+    try { await dbDelete(song.id); } catch(e) {}
+    favorites.delete(song.id);
+    done++;
   }
   storage.set('ap-favorites', JSON.stringify(Array.from(favorites)));
-  if (curId && selectedIds.has(curId)) {
-    stopPlayback(); currentIndex = -1;
-    if (currentUrl) { URL.revokeObjectURL(currentUrl); currentUrl = null; }
-    audio.removeAttribute('src'); updatePlayerUI(null);
-  }
-  exitSelectionMode();
-  hideLoading();
   await loadLibrary();
-  showToast(`${t('toast.deleted')}: ${targets.length}`);
-  showUndo(`${t('undo.deleted')} (${targets.length})`, async () => {
-    for (const snap of snapshots) { try { await dbAdd(snap); } catch(e) { console.error(e); } }
+  exitSelectionMode();
+  showToast(`${t('selection.deleted')}: ${done}`);
+  showUndo(`${t('undo.deleted')}: ${done}`, async () => {
+    for (const sn of snapshots) { try { await dbAdd(sn); } catch(e) {} }
     await loadLibrary();
-    showToast(t('toast.restored'));
+    showToast('Восстановлено');
   });
 });
 
@@ -3421,7 +3411,8 @@ document.getElementById('permContinue').addEventListener('click', () => {
   await restoreLastMode();
 })();
 </script>
-<!-- === СБОРКА 2.2 · BLUETOOTH (New Bee + обычные колонки) === -->
+
+<!-- === СБОРКА 2.2 · BLUETOOTH === -->
 <style>
   #ap-bt-status.ok{color:var(--accent);font-weight:600}
 </style>
@@ -3430,7 +3421,6 @@ document.getElementById('permContinue').addEventListener('click', () => {
   'use strict';
   var BT_OK = ('bluetooth' in navigator) && window.isSecureContext;
 
-  /* --- переводы --- */
   var L = {
     ru:{label:'Bluetooth-устройство',connect:'Подключить',disconnect:'Отключить',
         searching:'Поиск устройств…',none:'Не подключено',last:'Последнее',
@@ -3448,7 +3438,6 @@ document.getElementById('permContinue').addEventListener('click', () => {
   }
   function T(k){ return (L[btLang()] || L.ru)[k] || L.ru[k]; }
 
-  /* --- хранилище (app storage с запасным localStorage) --- */
   function stGet(k){
     try{ var v = storage.get(k, null); if(v !== null && v !== undefined) return v; }catch(e){}
     try{ return localStorage.getItem(k); }catch(e){}
@@ -3459,7 +3448,6 @@ document.getElementById('permContinue').addEventListener('click', () => {
     try{ localStorage.setItem(k, v); }catch(e){}
   }
 
-  /* --- тост (app showToast с запасным вариантом) --- */
   function toast(msg){
     try{ if(typeof showToast === 'function'){ showToast(msg); return; } }catch(e){}
     try{
@@ -3472,12 +3460,10 @@ document.getElementById('permContinue').addEventListener('click', () => {
     console.log(msg);
   }
 
-  /* --- состояние --- */
   var state = { device:null, battChar:null, batt:null,
                 name: stGet('ap-bt-name') || '', busy:false };
   var row, btn, status;
 
-  /* --- разметка: строка в «Основном» после «Сжатия WAV» --- */
   function buildUI(){
     var sect = document.getElementById('sect-general');
     if(!sect || document.getElementById('ap-bt-row')) return;
@@ -3485,9 +3471,9 @@ document.getElementById('permContinue').addEventListener('click', () => {
     row.className = 'settings-row';
     row.id = 'ap-bt-row';
     row.innerHTML =
-      '<div><div class="label">' + T('label') + '</div>' +
+      '<div><div class="label" data-i18n="settings.bt.label">' + L.ru.label + '</div>' +
       '<div class="desc" id="ap-bt-status">' + T('none') + '</div></div>' +
-      '<button class="btn secondary" id="ap-bt-btn">' + T('connect') + '</button>';
+      '<button class="btn secondary small" id="ap-bt-btn">' + T('connect') + '</button>';
     var anchor = document.getElementById('compressToggle');
     var anchorRow = anchor && anchor.closest ? anchor.closest('.settings-row') : null;
     if(anchorRow && anchorRow.parentNode === sect) anchorRow.insertAdjacentElement('afterend', row);
@@ -3525,7 +3511,6 @@ document.getElementById('permContinue').addEventListener('click', () => {
     updateUI();
   }
 
-  /* --- подключение: показывает все BLE-устройства (New Bee и колонки) --- */
   async function connectBT(){
     if(state.device){ state.device.gatt.disconnect(); return; }
     if(!BT_OK){ toast(T('unsup')); return; }
@@ -3562,7 +3547,6 @@ document.getElementById('permContinue').addEventListener('click', () => {
     state.busy = false; updateUI();
   }
 
-  /* --- перерисовка при смене языка --- */
   try{
     if(typeof applyLanguage === 'function'){
       var _al = applyLanguage;
@@ -3580,6 +3564,6 @@ document.getElementById('permContinue').addEventListener('click', () => {
   }
 })();
 </script>
-<!-- === КОНЕЦ СБОРКИ 2.2 === -->
+<!-- === КОНЕЦ СБОРКИ 2.2 · BLUETOOTH === -->
 </body>
 </html>
