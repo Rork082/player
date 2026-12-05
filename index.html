@@ -876,7 +876,7 @@ const TRANSLATIONS = {
     'perm.note':'При первом выборе файлов система покажет запрос. Пожалуйста, разрешите доступ.',
     'perm.continue':'Продолжить',
     'about.title':'О приложении',
-    'about.text':'<h4>Аудиоплеер</h4><p>Полнофункциональный плеер для <strong>музыки</strong> и <strong>аудиокниг</strong> в браузере.</p><h4>Возможности</h4><ul><li>Два независимых плеера с отдельными темами</li><li>12 цветовых тем и 8 стилей эквалайзера</li><li>Реальный эквалайзер Bass / Mid / Treble</li><li>Таймер сна и «Отмотка при паузе»</li><li>Треки-главы для аудиокниг</li><li>Избранное, обложки, папки</li><li>Рингтоны из песен</li><li>Мультивыделение и перемещение</li></ul><h4>Данные</h4><p>Всё хранится <strong>локально на устройстве</strong>.</p><h4>Версия</h4><p>Сборка: <strong>2.5</strong></p>',
+    'about.text':'<h4>Аудиоплеер</h4><p>Полнофункциональный плеер для <strong>музыки</strong> и <strong>аудиокниг</strong> в браузере.</p><h4>Возможности</h4><ul><li>Два независимых плеера с отдельными темами</li><li>12 цветовых тем и 8 стилей эквалайзера</li><li>Реальный эквалайзер Bass / Mid / Treble</li><li>Таймер сна и «Отмотка при паузе»</li><li>Треки-главы для аудиокниг</li><li>Избранное, обложки, папки</li><li>Рингтоны из песен</li><li>Мультивыделение и перемещение</li></ul><h4>Данные</h4><p>Всё хранится <strong>локально на устройстве</strong>.</p><h4>Версия</h4><p>Сборка: <strong>2.6</strong></p>',
     'dev.title':'О разработчике',
     'dev.text':'<h4>Спасибо за использование!</h4><p>Приложение <strong>полностью бесплатное</strong> и создано для всех, кто ценит музыку и аудиокниги.</p><p>Никакой рекламы, подписок и скрытых платежей.</p><h4>Поддержать разработчика</h4><p>Если приложение полезно — можно поддержать его развитие переводом на карту:</p>'
   },
@@ -934,7 +934,7 @@ const TRANSLATIONS = {
     'perm.note':'When you pick files, the system will prompt. Please allow access.',
     'perm.continue':'Continue',
     'about.title':'About',
-    'about.text':'<h4>Audio Player</h4><p>Full-featured player for <strong>music</strong> and <strong>audiobooks</strong>.</p><h4>Features</h4><ul><li>Two independent players with separate themes</li><li>12 color themes and 8 equalizer styles</li><li>Real Bass / Mid / Treble equalizer</li><li>Sleep timer and "Rewind on pause"</li><li>Chapter-tracks for audiobooks</li><li>Favorites, covers, folders</li><li>Ringtones from songs</li><li>Multi-select and move</li></ul><h4>Data</h4><p>Everything stored <strong>locally on device</strong>.</p><h4>Version</h4><p>Build: <strong>2.5</strong></p>',
+    'about.text':'<h4>Audio Player</h4><p>Full-featured player for <strong>music</strong> and <strong>audiobooks</strong>.</p><h4>Features</h4><ul><li>Two independent players with separate themes</li><li>12 color themes and 8 equalizer styles</li><li>Real Bass / Mid / Treble equalizer</li><li>Sleep timer and "Rewind on pause"</li><li>Chapter-tracks for audiobooks</li><li>Favorites, covers, folders</li><li>Ringtones from songs</li><li>Multi-select and move</li></ul><h4>Data</h4><p>Everything stored <strong>locally on device</strong>.</p><h4>Version</h4><p>Build: <strong>2.6</strong></p>',
     'dev.title':'Developer',
     'dev.text':'<h4>Thank you!</h4><p>This app is <strong>completely free</strong> and made for everyone who loves music and audiobooks.</p><p>No ads, subscriptions or hidden fees.</p><h4>Support the developer</h4><p>If the app is useful — you can support its development with a card transfer:</p>'
   }
@@ -1637,9 +1637,10 @@ function updateTimeDisplay() {
   updateChapterIndicator();
 }
 
-function mediaSessionPlay() { try { initAnalyser(); } catch(e) {} if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{}); const pr = audio.play(); if (pr && pr.catch) pr.catch(() => { setTimeout(() => audio.play().catch(()=>{}), 150); }); setPlayButtonState(true); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; }
-function mediaSessionPause() { audio.pause(); setPlayButtonState(false); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; }
-function mediaSessionToggle() { if (audio.paused) mediaSessionPlay(); else mediaSessionPause(); }
+var __msPlayReqAt = 0, __msPlayConfirmed = false;
+function mediaSessionPlay() { __msPlayReqAt = Date.now(); __msPlayConfirmed = false; try { initAnalyser(); } catch(e) {} if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{}); if (!audio.paused) { setPlayButtonState(true); __msPlayConfirmed = true; return; } const pr = audio.play(); if (pr && pr.catch) pr.catch(() => { setTimeout(() => { const p2 = audio.play(); if (p2 && p2.catch) p2.catch(() => { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; }); }, 150); }); setPlayButtonState(true); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; }
+function mediaSessionPause() { if (Date.now() - __msPlayReqAt < 500 && !__msPlayConfirmed && audio.paused) return; audio.pause(); setPlayButtonState(false); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; }
+function mediaSessionToggle() { if (Date.now() - __msPlayReqAt < 500 && !__msPlayConfirmed) { mediaSessionPlay(); return; } if (audio.paused) mediaSessionPlay(); else mediaSessionPause(); }
 if ('mediaSession' in navigator) {
   try {
     try { navigator.mediaSession.setActionHandler('play', () => { try { if (!audio.src) { const n = getNextSong(); if (n) playSong(n); } else mediaSessionPlay(); } catch(e) {} }); } catch(e) {}
@@ -2693,7 +2694,7 @@ async function playSong(song, forceStart = false) {
   audio.playbackRate = parseFloat(storage.get('ap-speed-' + playerMode, '1')) || 1;
   const onLoaded = function() { audio.removeEventListener('loadedmetadata', onLoaded); changingSrc = false; if (savedPos > 0 && savedPos < audio.duration) { try { audio.currentTime = savedPos; } catch(e) {} } };
   audio.addEventListener('loadedmetadata', onLoaded);
-  audio.play().catch(err => { console.error(err); showToast('✗'); });
+  audio.play().catch(err => { console.error(err); showToast('✗'); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; });
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
   updatePlayerUI(song); updateMediaSession(song); renderLibrary(); renderChaptersPopup(); updateFavUI();
   showCoverForAlbum(song.album || '');
@@ -2754,6 +2755,7 @@ function showSeekAnim(btn, text, dir) {
 }
 
 audio.addEventListener('play', () => {
+  try { __msPlayConfirmed = true; } catch(e) {}
   if (isFadingOut) { clearInterval(fadeOutInterval); fadeOutInterval = null; isFadingOut = false; audio.volume = 1; cancelSleepTimer(); }
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
   eqContainer.classList.add('playing'); setPlayButtonState(true);
