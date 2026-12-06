@@ -230,6 +230,18 @@ body.menu-collapsed #bottomSection{display:none}
 .folder-count{font-size:12px;color:var(--text2);margin-top:3px;font-weight:500;display:flex;align-items:center;gap:4px}
 .folder-count svg{width:11px;height:11px;color:var(--accent)}
 .folder-actions{display:flex;gap:4px}
+.folder-fav.active{color:#ef4444}
+.folder-fav.active svg{fill:#ef4444}
+.upload-menu-wrap{position:relative;flex:2;min-width:150px;display:flex}
+.upload-menu-wrap .btn{flex:1}
+.upload-menu{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);box-shadow:var(--shadow-md);z-index:1000;overflow:hidden;display:none}
+.upload-menu.open{display:block}
+.upload-menu-item{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;background:none;border:none;color:var(--text);font-size:13px;cursor:pointer;text-align:left}
+.upload-menu-item:hover{background:var(--surface-2)}
+.folder-ctx-menu{position:fixed;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-md);z-index:2000;min-width:180px;overflow:hidden;display:flex;flex-direction:column;padding:4px}
+.folder-ctx-menu button{display:flex;align-items:center;gap:10px;padding:11px 14px;background:none;border:none;color:var(--text);font-size:14px;cursor:pointer;text-align:left;border-radius:8px}
+.folder-ctx-menu button:hover{background:var(--surface-2)}
+.folder-ctx-menu button.danger:hover{background:#ef4444;color:#fff}
 .folder-item.dragging{background:var(--accent) !important;color:#1a1a24;border-color:transparent !important;transform:scale(1.03);box-shadow:var(--shadow-accent);cursor:grabbing;z-index:100;opacity:.95}
 .folder-item.dragging .folder-icon,.folder-item.dragging .folder-actions{opacity:.4;pointer-events:none}
 .folder-item.dragging .folder-name,.folder-item.dragging .folder-count{color:#1a1a24}
@@ -483,9 +495,14 @@ body.folder-dragging *{touch-action:none !important}
         <div id="folderList"></div>
         <div id="songList"></div>
         <div class="upload-bar" id="uploadBar">
-          <button class="btn" id="fileInputBtn"><span id="fileIcon"></span><span data-i18n="btn.files">Файлы</span></button>
+          <div class="upload-menu-wrap">
+            <button class="btn" id="uploadBtn"><span id="uploadIcon"></span><span data-i18n="btn.load">Загрузить</span></button>
+            <div class="upload-menu" id="uploadMenu">
+              <button class="upload-menu-item" id="uploadFolderItem"><span id="folderInputIcon"></span><span data-i18n="upload.wholeFolder">Папку целиком</span></button>
+              <button class="upload-menu-item" id="uploadFilesItem"><span id="fileIcon"></span><span data-i18n="upload.separateFiles">Отдельные файлы</span></button>
+            </div>
+          </div>
           <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.m4b,.aac,.opus" multiple hidden>
-          <button class="btn secondary" id="folderInputBtn"><span id="folderInputIcon"></span><span data-i18n="btn.folder">Проводник</span></button>
           <input type="file" id="folderInput" webkitdirectory directory multiple hidden>
           <button class="btn secondary" id="newFolderBtn"><span id="newFolderIcon"></span><span data-i18n="btn.newFolder">Создать</span></button>
           <button class="btn secondary" id="shareAlbumBtn" style="display:none;"><span id="shareIcon"></span><span data-i18n="btn.save">Сохранить</span></button>
@@ -696,6 +713,16 @@ body.folder-dragging *{touch-action:none !important}
   </div>
 </div>
 
+<div id="folderNameModal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-title"><span id="folderNameModalIcon"></span><span data-i18n="folder.ask">Название папки</span></div>
+    <div class="modal-body">
+      <div class="field"><label data-i18n="folder.name">Название</label><input type="text" id="askFolderNameInput"></div>
+    </div>
+    <div class="modal-actions"><button class="btn secondary" id="askFolderNameCancel" data-i18n="btn.cancel">Отмена</button><button class="btn" id="askFolderNameOk" data-i18n="btn.load">Загрузить</button></div>
+  </div>
+</div>
+
 <div id="renameFolderModal" class="modal-overlay">
   <div class="modal">
     <div class="modal-title"><span id="renameModalIcon"></span><span data-i18n="folder.rename">Переименовать</span></div>
@@ -809,7 +836,8 @@ const SVG_ICONS = {
   x:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
   undo:'<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>',
   list:'<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/>',
-  check:'<polyline points="20 6 9 17 4 12"/>'
+  check:'<polyline points="20 6 9 17 4 12"/>',
+  more:'<circle cx="12" cy="5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.7" fill="currentColor" stroke="none"/>'
 };
 function icon(name, opts = {}) {
   const size = opts.size || 20, stroke = opts.stroke || 2, cls = opts.class || '';
@@ -847,6 +875,8 @@ const TRANSLATIONS = {
     'settings.export':'Экспорт библиотеки','settings.exportMusic':'Музыка','settings.exportBooks':'Аудиокниги',
     'folder.new':'Новая папка','folder.name':'Название','folder.rename':'Переименовать','folder.newName':'Новое название',
     'folder.hint':'Позиция сохраняется',
+    'folder.ask':'Название папки','ctx.move':'Переместить','ctx.share':'Поделиться',
+    'settings.bt.label':'Bluetooth-устройство','upload.wholeFolder':'Папку целиком','upload.separateFiles':'Отдельные файлы',
     'move.where':'Куда:','move.dest':'Папка назначения:',
     'dup.title':'Трек уже есть','dup.desc':'В библиотеке уже есть трек:',
     'dest.title':'Куда добавить?','dest.found':'Найдено треков:','dest.albumInFile':'Альбом в файле:',
@@ -876,7 +906,7 @@ const TRANSLATIONS = {
     'perm.note':'При первом выборе файлов система покажет запрос. Пожалуйста, разрешите доступ.',
     'perm.continue':'Продолжить',
     'about.title':'О приложении',
-    'about.text':'<h4>Аудиоплеер</h4><p>Полнофункциональный плеер для <strong>музыки</strong> и <strong>аудиокниг</strong> в браузере.</p><h4>Возможности</h4><ul><li>Два независимых плеера с отдельными темами</li><li>12 цветовых тем и 8 стилей эквалайзера</li><li>Реальный эквалайзер Bass / Mid / Treble</li><li>Таймер сна и «Отмотка при паузе»</li><li>Треки-главы для аудиокниг</li><li>Избранное, обложки, папки</li><li>Рингтоны из песен</li><li>Мультивыделение и перемещение</li></ul><h4>Данные</h4><p>Всё хранится <strong>локально на устройстве</strong>.</p><h4>Версия</h4><p>Сборка: <strong>2.6</strong></p>',
+    'about.text':'<h4>Аудиоплеер</h4><p>Полнофункциональный плеер для <strong>музыки</strong> и <strong>аудиокниг</strong> в браузере.</p><h4>Возможности</h4><ul><li>Два независимых плеера с отдельными темами</li><li>12 цветовых тем и 8 стилей эквалайзера</li><li>Реальный эквалайзер Bass / Mid / Treble</li><li>Таймер сна и «Отмотка при паузе»</li><li>Треки-главы для аудиокниг</li><li>Избранное, обложки, папки</li><li>Рингтоны из песен</li><li>Мультивыделение и перемещение</li></ul><h4>Данные</h4><p>Всё хранится <strong>локально на устройстве</strong>.</p><h4>Версия</h4><p>Сборка: <strong>2.7</strong></p>',
     'dev.title':'О разработчике',
     'dev.text':'<h4>Спасибо за использование!</h4><p>Приложение <strong>полностью бесплатное</strong> и создано для всех, кто ценит музыку и аудиокниги.</p><p>Никакой рекламы, подписок и скрытых платежей.</p><h4>Поддержать разработчика</h4><p>Если приложение полезно — можно поддержать его развитие переводом на карту:</p>'
   },
@@ -905,6 +935,8 @@ const TRANSLATIONS = {
     'settings.export':'Export library','settings.exportMusic':'Music','settings.exportBooks':'Audiobooks',
     'folder.new':'New folder','folder.name':'Name','folder.rename':'Rename','folder.newName':'New name',
     'folder.hint':'Position is saved',
+    'folder.ask':'Folder name','ctx.move':'Move','ctx.share':'Share',
+    'settings.bt.label':'Bluetooth device','upload.wholeFolder':'Whole folder','upload.separateFiles':'Individual files',
     'move.where':'Where:','move.dest':'Destination:',
     'dup.title':'Track exists','dup.desc':'Track already in library:',
     'dest.title':'Where to add?','dest.found':'Tracks found:','dest.albumInFile':'Album in file:',
@@ -934,7 +966,7 @@ const TRANSLATIONS = {
     'perm.note':'When you pick files, the system will prompt. Please allow access.',
     'perm.continue':'Continue',
     'about.title':'About',
-    'about.text':'<h4>Audio Player</h4><p>Full-featured player for <strong>music</strong> and <strong>audiobooks</strong>.</p><h4>Features</h4><ul><li>Two independent players with separate themes</li><li>12 color themes and 8 equalizer styles</li><li>Real Bass / Mid / Treble equalizer</li><li>Sleep timer and "Rewind on pause"</li><li>Chapter-tracks for audiobooks</li><li>Favorites, covers, folders</li><li>Ringtones from songs</li><li>Multi-select and move</li></ul><h4>Data</h4><p>Everything stored <strong>locally on device</strong>.</p><h4>Version</h4><p>Build: <strong>2.6</strong></p>',
+    'about.text':'<h4>Audio Player</h4><p>Full-featured player for <strong>music</strong> and <strong>audiobooks</strong>.</p><h4>Features</h4><ul><li>Two independent players with separate themes</li><li>12 color themes and 8 equalizer styles</li><li>Real Bass / Mid / Treble equalizer</li><li>Sleep timer and "Rewind on pause"</li><li>Chapter-tracks for audiobooks</li><li>Favorites, covers, folders</li><li>Ringtones from songs</li><li>Multi-select and move</li></ul><h4>Data</h4><p>Everything stored <strong>locally on device</strong>.</p><h4>Version</h4><p>Build: <strong>2.7</strong></p>',
     'dev.title':'Developer',
     'dev.text':'<h4>Thank you!</h4><p>This app is <strong>completely free</strong> and made for everyone who loves music and audiobooks.</p><p>No ads, subscriptions or hidden fees.</p><h4>Support the developer</h4><p>If the app is useful — you can support its development with a card transfer:</p>'
   }
@@ -1341,6 +1373,13 @@ function saveFolderOrder(mode, realParentPath, order) { storage.set(folderOrderK
 
 /* === FAVORITES === */
 let favorites = new Set(JSON.parse(storage.get('ap-favorites', '[]')));
+let folderFavorites = new Set(JSON.parse(storage.get('ap-fav-folders', '[]')));
+function toggleFolderFav(realPath) {
+  if (folderFavorites.has(realPath)) { folderFavorites.delete(realPath); showToast(t('toast.removedFav')); }
+  else { folderFavorites.add(realPath); showToast(t('toast.addedFav')); }
+  storage.set('ap-fav-folders', JSON.stringify(Array.from(folderFavorites)));
+  renderLibrary();
+}
 function toggleFavorite(id) {
   if (favorites.has(id)) { favorites.delete(id); showToast(t('toast.removedFav')); }
   else { favorites.add(id); showToast(t('toast.addedFav')); }
@@ -2271,10 +2310,46 @@ function setupLongPressSong(el, song) {
 }
 
 /* === RENDER LIBRARY === */
+let ctxMenuEl = null;
+function closeFolderCtxMenu() { if (ctxMenuEl) { ctxMenuEl.remove(); ctxMenuEl = null; } }
+document.addEventListener('click', e => { if (ctxMenuEl && !e.target.closest('.folder-ctx-menu') && !e.target.closest('.more-btn')) closeFolderCtxMenu(); });
+function showFolderCtxMenu(btn, realPath, folderName) {
+  closeFolderCtxMenu();
+  const menu = document.createElement('div');
+  menu.className = 'folder-ctx-menu';
+  const make = (ic, label, fn, danger) => {
+    const b = document.createElement('button');
+    if (danger) b.className = 'danger';
+    b.innerHTML = icon(ic, {size: 15}) + '<span>' + label + '</span>';
+    b.onclick = (e) => { e.stopPropagation(); closeFolderCtxMenu(); fn(); };
+    menu.appendChild(b);
+  };
+  make('folder', t('ctx.move'), () => openMoveFolder(realPath));
+  make('pencil', t('folder.rename'), () => openRenameFolder(realPath));
+  make('share', t('ctx.share'), () => {
+    const list = songs.filter(s => (s.album || '') === realPath || (s.album || '').startsWith(realPath + '/'));
+    shareSongs(list, folderName);
+  });
+  make('trash', t('btn.delete'), async () => {
+    if (!confirm(`Удалить папку «${folderName}»?`)) return;
+    await deleteFolder(realPath);
+  }, true);
+  document.body.appendChild(menu);
+  const r = btn.getBoundingClientRect();
+  menu.style.top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - menu.offsetHeight - 10)) + 'px';
+  menu.style.left = Math.max(8, Math.min(r.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 8)) + 'px';
+  ctxMenuEl = menu;
+}
+
 function renderLibrary() {
   folderListEl.innerHTML = ''; songListEl.innerHTML = '';
   const subfolders = getSubfolders();
   const isFav = isFavoritesPath(currentPath);
+  const _baseForSort = toRealPath(currentPath);
+  subfolders.sort((a, b) => {
+    const pa = _baseForSort ? _baseForSort + '/' + a : a, pb = _baseForSort ? _baseForSort + '/' + b : b;
+    return (folderFavorites.has(pb) ? 1 : 0) - (folderFavorites.has(pa) ? 1 : 0);
+  });
   
   if (currentPath === "") {
     folderNav.style.display = 'none';
@@ -2326,22 +2401,14 @@ function renderLibrary() {
         <div class="folder-count">${count} ${t('lib.tracks')}${isInAB ? ` ${icon('volume', {size: 11})}` : ''}</div>
       </div>
       <div class="folder-actions">
-        ${isProt ? '' : `
-          <button class="icon-btn move-btn">${icon('folder-open', {size: 14})}</button>
-          <button class="icon-btn edit-btn">${icon('pencil', {size: 14})}</button>
-          <button class="icon-btn del-folder-btn">${icon('trash', {size: 14})}</button>
-        `}
+        <button class="icon-btn fav-btn${folderFavorites.has(realFullPath) ? ' active' : ''}">${icon('heart', {size: 14})}</button>
+        ${isProt ? '' : `<button class="icon-btn more-btn">${icon('more', {size: 14})}</button>`}
       </div>
     `;
     item.onclick = (e) => { if (e.target.closest('.folder-actions')) return; if (justDragged) return; enterFolder(folder); };
+    const fb = item.querySelector('.fav-btn'); if (fb) fb.onclick = (e) => { e.stopPropagation(); toggleFolderFav(realFullPath); };
+    const moreBtn = item.querySelector('.more-btn'); if (moreBtn) moreBtn.onclick = (e) => { e.stopPropagation(); showFolderCtxMenu(moreBtn, realFullPath, folder); };
     if (!isProt) {
-      const mb = item.querySelector('.move-btn'); if (mb) mb.onclick = (e) => { e.stopPropagation(); openMoveFolder(realFullPath); };
-      const eb = item.querySelector('.edit-btn'); if (eb) eb.onclick = (e) => { e.stopPropagation(); openRenameFolder(realFullPath); };
-      const db = item.querySelector('.del-folder-btn'); if (db) db.onclick = async (e) => {
-        e.stopPropagation();
-        if (!confirm(`Удалить папку «${folder}»?`)) return;
-        await deleteFolder(realFullPath);
-      };
       setupDragHandle(item);
     }
     folderListEl.appendChild(item);
@@ -2417,6 +2484,14 @@ function renderLibrary() {
   if (subfolders.length === 0 && currentSongs.length === 0 && !(playerMode === 'music' && currentPath === '' && favorites.size > 0)) {
     songListEl.innerHTML = `<div class="empty"><div class="big">${icon('folder', {size: 56})}</div><p style="margin-bottom:15px;">${t('lib.empty')}</p></div>`;
   }
+  fitFolderNames();
+}
+function fitFolderNames() {
+  document.querySelectorAll('#folderList .folder-name').forEach(el => {
+    el.style.fontSize = '';
+    let size = 15;
+    while (size > 11 && el.scrollWidth > el.clientWidth + 1) { size -= 1; el.style.fontSize = size + 'px'; }
+  });
 }
 
 async function deleteSongWithUndo(song, idx) {
@@ -2529,6 +2604,11 @@ function pickAudioFolder() {
   });
 }
 async function processFolderItems(items, basePath) {
+  const hasRelPaths = items.some(it => it.relativePath && it.relativePath.includes('/'));
+  if (!hasRelPaths && items.length) {
+    const asked = await askFolderName();
+    if (asked) items = items.map(it => ({file: it.file, relativePath: `${asked}/${it.file.name}`}));
+  }
   const audioItems = [];
   const imageByFolder = {};
   const imageCandidates = {};
@@ -2579,23 +2659,22 @@ async function processFolderItems(items, basePath) {
   }
   if (savedCovers.length) showToast('🖼 ' + savedCovers.join(', '));
 }
-document.getElementById('fileInputBtn').addEventListener('click', async () => {
+document.getElementById('uploadBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  document.getElementById('uploadMenu').classList.toggle('open');
+});
+document.addEventListener('click', e => {
+  const m = document.getElementById('uploadMenu');
+  if (m && !e.target.closest('.upload-menu-wrap')) m.classList.remove('open');
+});
+document.getElementById('uploadFilesItem').addEventListener('click', async () => {
+  document.getElementById('uploadMenu').classList.remove('open');
   const items = await pickAudioFiles();
   if (items.length) await handleUpload(items, toRealPath(currentPath));
 });
-document.getElementById('folderInputBtn').addEventListener('click', async () => {
+document.getElementById('uploadFolderItem').addEventListener('click', async () => {
+  document.getElementById('uploadMenu').classList.remove('open');
   const items = await pickAudioFolder();
-  if (!items.length) return;
-  await processFolderItems(items, toRealPath(currentPath));
-});
-fileInput.addEventListener('change', async e => {
-  const files = Array.from(e.target.files || []); e.target.value = '';
-  const items = files.filter(isLikelyAudio).map(f => ({file: f}));
-  if (items.length) await handleUpload(items, toRealPath(currentPath));
-});
-folderInput.addEventListener('change', async e => {
-  const files = Array.from(e.target.files || []); e.target.value = '';
-  const items = files.filter(f => isLikelyAudio(f) || isImage(f)).map(f => ({file: f, relativePath: f.webkitRelativePath}));
   if (!items.length) return;
   await processFolderItems(items, toRealPath(currentPath));
 });
@@ -3142,6 +3221,25 @@ document.getElementById('dupOverwriteBtn').onclick = () => { closeModal('dupModa
 document.getElementById('dupSkipAllBtn').onclick = () => { closeModal('dupModal'); if (dupResolver) { dupResolver('skipAll'); dupResolver = null; } };
 document.getElementById('dupOverwriteAllBtn').onclick = () => { closeModal('dupModal'); if (dupResolver) { dupResolver('overwriteAll'); dupResolver = null; } };
 let destResolver = null;
+let folderNameResolver = null;
+function askFolderName() {
+  return new Promise(resolve => {
+    folderNameResolver = resolve;
+    document.getElementById('askFolderNameInput').value = '';
+    showModal('folderNameModal');
+    setTimeout(() => { const el = document.getElementById('askFolderNameInput'); if (el) el.focus(); }, 60);
+  });
+}
+document.getElementById('askFolderNameOk').addEventListener('click', () => {
+  const v = document.getElementById('askFolderNameInput').value.trim();
+  closeModal('folderNameModal');
+  if (folderNameResolver) { folderNameResolver(v || null); folderNameResolver = null; }
+});
+document.getElementById('askFolderNameCancel').addEventListener('click', () => {
+  closeModal('folderNameModal');
+  if (folderNameResolver) { folderNameResolver(null); folderNameResolver = null; }
+});
+
 function askDestination(albumFromFile, count) {
   return new Promise(resolve => {
     document.getElementById('destCount').textContent = count;
@@ -3233,6 +3331,8 @@ setIcon('moveCurIcon', 'folder-open', {size: 16});
 setIcon('delFolderIcon', 'trash', {size: 14});
 setIcon('fileIcon', 'plus', {size: 16});
 setIcon('folderInputIcon', 'folder', {size: 16});
+setIcon('uploadIcon', 'upload', {size: 16});
+setIcon('folderNameModalIcon', 'folder', {size: 18});
 setIcon('newFolderIcon', 'folder-plus', {size: 16});
 setIcon('shareIcon', 'download', {size: 16});
 setIcon('importIcon', 'upload', {size: 16});
