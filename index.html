@@ -226,22 +226,17 @@ body.menu-collapsed #bottomSection{display:none}
 .folder-icon svg{width:22px;height:22px}
 .folder-item.favorites-folder .folder-icon{color:#ef4444;filter:drop-shadow(0 2px 6px rgba(239,68,68,.4))}
 .folder-info{flex:1;min-width:0;cursor:pointer}
-.folder-name{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+.folder-name{font-size:15px;font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:break-word;letter-spacing:-.01em}
 .folder-count{font-size:12px;color:var(--text2);margin-top:3px;font-weight:500;display:flex;align-items:center;gap:4px}
 .folder-count svg{width:11px;height:11px;color:var(--accent)}
 .folder-actions{display:flex;gap:4px}
-.folder-fav.active{color:#ef4444}
-.folder-fav.active svg{fill:#ef4444}
-.upload-menu-wrap{position:relative;flex:2;min-width:150px;display:flex}
-.upload-menu-wrap .btn{flex:1}
-.upload-menu{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);box-shadow:var(--shadow-md);z-index:1000;overflow:hidden;display:none}
-.upload-menu.open{display:block}
-.upload-menu-item{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;background:none;border:none;color:var(--text);font-size:13px;cursor:pointer;text-align:left}
-.upload-menu-item:hover{background:var(--surface-2)}
-.folder-ctx-menu{position:fixed;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-md);z-index:2000;min-width:180px;overflow:hidden;display:flex;flex-direction:column;padding:4px}
-.folder-ctx-menu button{display:flex;align-items:center;gap:10px;padding:11px 14px;background:none;border:none;color:var(--text);font-size:14px;cursor:pointer;text-align:left;border-radius:8px}
-.folder-ctx-menu button:hover{background:var(--surface-2)}
-.folder-ctx-menu button.danger:hover{background:#ef4444;color:#fff}
+.ctx-menu{position:fixed;z-index:12000;background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-lg);padding:6px;min-width:190px;display:none;opacity:0;transform:scale(.95) translateY(-4px);transition:opacity .15s,transform .15s;pointer-events:none}
+.ctx-menu.open{display:block;opacity:1;transform:none;pointer-events:auto}
+.ctx-menu-item{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:none;background:none;color:var(--text);font-size:14px;font-weight:600;font-family:inherit;border-radius:10px;cursor:pointer;text-align:left}
+.ctx-menu-item svg{width:16px;height:16px;color:var(--text2);flex-shrink:0}
+.ctx-menu-item:active{background:var(--surface)}
+.ctx-menu-item.danger,.ctx-menu-item.danger svg{color:#ef4444}
+.hint{font-size:12px;color:var(--text2);text-align:center;margin-top:10px}
 .folder-item.dragging{background:var(--accent) !important;color:#1a1a24;border-color:transparent !important;transform:scale(1.03);box-shadow:var(--shadow-accent);cursor:grabbing;z-index:100;opacity:.95}
 .folder-item.dragging .folder-icon,.folder-item.dragging .folder-actions{opacity:.4;pointer-events:none}
 .folder-item.dragging .folder-name,.folder-item.dragging .folder-count{color:#1a1a24}
@@ -495,14 +490,9 @@ body.folder-dragging *{touch-action:none !important}
         <div id="folderList"></div>
         <div id="songList"></div>
         <div class="upload-bar" id="uploadBar">
-          <div class="upload-menu-wrap">
-            <button class="btn" id="uploadBtn"><span id="uploadIcon"></span><span data-i18n="btn.load">Загрузить</span></button>
-            <div class="upload-menu" id="uploadMenu">
-              <button class="upload-menu-item" id="uploadFolderItem"><span id="folderInputIcon"></span><span data-i18n="upload.wholeFolder">Папку целиком</span></button>
-              <button class="upload-menu-item" id="uploadFilesItem"><span id="fileIcon"></span><span data-i18n="upload.separateFiles">Отдельные файлы</span></button>
-            </div>
-          </div>
+          <button class="btn" id="fileInputBtn"><span id="fileIcon"></span><span data-i18n="btn.files">Файлы</span></button>
           <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.m4b,.aac,.opus" multiple hidden>
+          <button class="btn secondary" id="folderInputBtn"><span id="folderInputIcon"></span><span data-i18n="btn.folder">Проводник</span></button>
           <input type="file" id="folderInput" webkitdirectory directory multiple hidden>
           <button class="btn secondary" id="newFolderBtn"><span id="newFolderIcon"></span><span data-i18n="btn.newFolder">Создать</span></button>
           <button class="btn secondary" id="shareAlbumBtn" style="display:none;"><span id="shareIcon"></span><span data-i18n="btn.save">Сохранить</span></button>
@@ -713,16 +703,6 @@ body.folder-dragging *{touch-action:none !important}
   </div>
 </div>
 
-<div id="folderNameModal" class="modal-overlay">
-  <div class="modal">
-    <div class="modal-title"><span id="folderNameModalIcon"></span><span data-i18n="folder.ask">Название папки</span></div>
-    <div class="modal-body">
-      <div class="field"><label data-i18n="folder.name">Название</label><input type="text" id="askFolderNameInput"></div>
-    </div>
-    <div class="modal-actions"><button class="btn secondary" id="askFolderNameCancel" data-i18n="btn.cancel">Отмена</button><button class="btn" id="askFolderNameOk" data-i18n="btn.load">Загрузить</button></div>
-  </div>
-</div>
-
 <div id="renameFolderModal" class="modal-overlay">
   <div class="modal">
     <div class="modal-title"><span id="renameModalIcon"></span><span data-i18n="folder.rename">Переименовать</span></div>
@@ -783,7 +763,6 @@ body.folder-dragging *{touch-action:none !important}
   <div class="selection-info"><span id="selectionCount">0</span> <span data-i18n="selection.selected">выбрано</span></div>
   <div class="selection-actions">
     <button class="btn secondary small" id="selectionCancelBtn" data-i18n="btn.cancel">Отмена</button>
-    <button class="btn secondary small" id="selectionDeleteBtn" data-i18n="btn.delete" style="color:#e94560">Удалить</button>
     <button class="btn small" id="selectionMoveBtn" data-i18n="selection.move">Переместить</button>
   </div>
 </div>
@@ -803,6 +782,7 @@ const SVG_ICONS = {
   'chevron-down':'<polyline points="6 9 12 15 18 9"/>',
   'chevron-left':'<polyline points="15 18 9 12 15 6"/>',
   'chevron-right':'<polyline points="9 18 15 12 9 6"/>',
+  'more-vertical':'<circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/>',
   play:'<polygon points="5 3 19 12 5 21 5 3" fill="currentColor" stroke="none"/>',
   pause:'<rect x="6" y="4" width="4" height="16" rx="1.5" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1.5" fill="currentColor" stroke="none"/>',
   'skip-back':'<polygon points="19 20 9 12 19 4 19 20" fill="currentColor" stroke="none"/><rect x="4" y="4" width="2.5" height="16" rx="1" fill="currentColor" stroke="none"/>',
@@ -836,8 +816,7 @@ const SVG_ICONS = {
   x:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
   undo:'<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>',
   list:'<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/>',
-  check:'<polyline points="20 6 9 17 4 12"/>',
-  more:'<circle cx="12" cy="5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.7" fill="currentColor" stroke="none"/>'
+  check:'<polyline points="20 6 9 17 4 12"/>'
 };
 function icon(name, opts = {}) {
   const size = opts.size || 20, stroke = opts.stroke || 2, cls = opts.class || '';
@@ -853,7 +832,7 @@ const TRANSLATIONS = {
   ru: {
     'mode.music':'Плеер','mode.audiobooks':'Аудиокниги',
     'tab.library':'Библиотека','tab.cutter':'Рингтон','tab.eq':'Эквалайзер','tab.themes':'Стили',
-    'btn.back':'Назад','btn.delete':'Удалить','btn.files':'Файлы','btn.folder':'Проводник',
+    'btn.back':'Назад','btn.delete':'Удалить','btn.rename':'Переименовать','btn.share':'Поделиться','btn.files':'Файлы','btn.folder':'Проводник',
     'btn.newFolder':'Создать','btn.save':'Сохранить','btn.load':'Загрузить','btn.close':'Закрыть',
     'btn.cancel':'Отмена','btn.create':'Создать','btn.add':'Добавить','btn.skip':'Пропустить',
     'btn.overwrite':'Перезаписать','btn.skipAll':'Пропустить все','btn.overwriteAll':'Перезаписать все',
@@ -875,8 +854,6 @@ const TRANSLATIONS = {
     'settings.export':'Экспорт библиотеки','settings.exportMusic':'Музыка','settings.exportBooks':'Аудиокниги',
     'folder.new':'Новая папка','folder.name':'Название','folder.rename':'Переименовать','folder.newName':'Новое название',
     'folder.hint':'Позиция сохраняется',
-    'folder.ask':'Название папки','ctx.move':'Переместить','ctx.share':'Поделиться',
-    'settings.bt.label':'Bluetooth-устройство','upload.wholeFolder':'Папку целиком','upload.separateFiles':'Отдельные файлы',
     'move.where':'Куда:','move.dest':'Папка назначения:',
     'dup.title':'Трек уже есть','dup.desc':'В библиотеке уже есть трек:',
     'dest.title':'Куда добавить?','dest.found':'Найдено треков:','dest.albumInFile':'Альбом в файле:',
@@ -885,7 +862,7 @@ const TRANSLATIONS = {
     'cutter.pick':'Выберите песню','cutter.start':'Начало (сек)','cutter.end':'Конец (сек)',
     'theme.color':'Цветовая тема','theme.eq':'Стиль эквалайзера',
     'eq.presets':'Пресеты','eq.bands':'Частоты','eq.bass':'Бас','eq.mid':'Середина','eq.treble':'Верх',
-    'eq.flat':'Плоский','eq.bassboost':'Бас-буст','eq.vocal':'Вокал','eq.pop':'Поп','eq.rock':'Рок','eq.custom':'Своё',
+    'eq.flat':'Плоский','eq.bassboost':'Бас-буст','eq.vocal':'Вокал','eq.pop':'Поп','eq.rock':'Рок',
     'lib.favorites':'Избранное','lib.folder':'папка','lib.tracks':'трек.','lib.empty':'В этой папке пока ничего нет.',
     'toast.added':'Добавлено','toast.saved':'Сохранено','toast.deleted':'Удалено','toast.copied':'скопировано',
     'toast.noFiles':'Ничего не добавлено','toast.needFiles':'Сначала загрузите музыку','toast.noTracks':'Нет треков',
@@ -899,21 +876,21 @@ const TRANSLATIONS = {
     'toast.loopOff':'Повтор выключен',
     'toast.moved':'Перемещено',
     'undo.deleted':'Трек удалён','chapter.noChapters':'Нет треков в папке',
-    'selection.selected':'выбрано','selection.move':'Переместить','selection.deleteConfirm':'Удалить выбранные треки?','selection.deleted':'Удалено',
+    'selection.selected':'выбрано','selection.move':'Переместить',
     'perm.title':'Добро пожаловать!','perm.intro':'Для работы приложения нужны разрешения:',
     'perm.music':'📁 Доступ к музыке и аудио — для загрузки треков',
     'perm.photos':'🖼 Доступ к фото и видео — для обложек книг',
     'perm.note':'При первом выборе файлов система покажет запрос. Пожалуйста, разрешите доступ.',
     'perm.continue':'Продолжить',
     'about.title':'О приложении',
-    'about.text':'<h4>Аудиоплеер</h4><p>Полнофункциональный плеер для <strong>музыки</strong> и <strong>аудиокниг</strong> в браузере.</p><h4>Возможности</h4><ul><li>Два независимых плеера с отдельными темами</li><li>12 цветовых тем и 8 стилей эквалайзера</li><li>Реальный эквалайзер Bass / Mid / Treble</li><li>Таймер сна и «Отмотка при паузе»</li><li>Треки-главы для аудиокниг</li><li>Избранное, обложки, папки</li><li>Рингтоны из песен</li><li>Мультивыделение и перемещение</li></ul><h4>Данные</h4><p>Всё хранится <strong>локально на устройстве</strong>.</p><h4>Версия</h4><p>Сборка: <strong>2.7</strong></p>',
+    'about.text':'<h4>Аудиоплеер 2.8</h4><p>Полнофункциональный плеер для <strong>музыки</strong> и <strong>аудиокниг</strong> в браузере.</p><h4>Возможности</h4><ul><li>Два независимых плеера с отдельными темами</li><li>12 цветовых тем и 8 стилей эквалайзера</li><li>Реальный эквалайзер Bass / Mid / Treble</li><li>Таймер сна и «Отмотка при паузе»</li><li>Треки-главы для аудиокниг</li><li>Избранное, обложки, папки</li><li>Рингтоны из песен</li><li>Мультивыделение и перемещение</li></ul><h4>Данные</h4><p>Всё хранится <strong>локально на устройстве</strong>.</p>',
     'dev.title':'О разработчике',
     'dev.text':'<h4>Спасибо за использование!</h4><p>Приложение <strong>полностью бесплатное</strong> и создано для всех, кто ценит музыку и аудиокниги.</p><p>Никакой рекламы, подписок и скрытых платежей.</p><h4>Поддержать разработчика</h4><p>Если приложение полезно — можно поддержать его развитие переводом на карту:</p>'
   },
   en: {
     'mode.music':'Player','mode.audiobooks':'Audiobooks',
     'tab.library':'Library','tab.cutter':'Ringtone','tab.eq':'Equalizer','tab.themes':'Themes',
-    'btn.back':'Back','btn.delete':'Delete','btn.files':'Files','btn.folder':'Folder',
+    'btn.back':'Back','btn.delete':'Delete','btn.rename':'Rename','btn.share':'Share','btn.files':'Files','btn.folder':'Folder',
     'btn.newFolder':'Create','btn.save':'Save','btn.load':'Load','btn.close':'Close',
     'btn.cancel':'Cancel','btn.create':'Create','btn.add':'Add','btn.skip':'Skip',
     'btn.overwrite':'Overwrite','btn.skipAll':'Skip all','btn.overwriteAll':'Overwrite all',
@@ -935,8 +912,6 @@ const TRANSLATIONS = {
     'settings.export':'Export library','settings.exportMusic':'Music','settings.exportBooks':'Audiobooks',
     'folder.new':'New folder','folder.name':'Name','folder.rename':'Rename','folder.newName':'New name',
     'folder.hint':'Position is saved',
-    'folder.ask':'Folder name','ctx.move':'Move','ctx.share':'Share',
-    'settings.bt.label':'Bluetooth device','upload.wholeFolder':'Whole folder','upload.separateFiles':'Individual files',
     'move.where':'Where:','move.dest':'Destination:',
     'dup.title':'Track exists','dup.desc':'Track already in library:',
     'dest.title':'Where to add?','dest.found':'Tracks found:','dest.albumInFile':'Album in file:',
@@ -945,7 +920,7 @@ const TRANSLATIONS = {
     'cutter.pick':'Choose song','cutter.start':'Start (sec)','cutter.end':'End (sec)',
     'theme.color':'Color theme','theme.eq':'Equalizer style',
     'eq.presets':'Presets','eq.bands':'Bands','eq.bass':'Bass','eq.mid':'Mid','eq.treble':'Treble',
-    'eq.flat':'Flat','eq.bassboost':'Bass Boost','eq.vocal':'Vocal','eq.pop':'Pop','eq.rock':'Rock','eq.custom':'Own',
+    'eq.flat':'Flat','eq.bassboost':'Bass Boost','eq.vocal':'Vocal','eq.pop':'Pop','eq.rock':'Rock',
     'lib.favorites':'Favorites','lib.folder':'folder','lib.tracks':'tracks','lib.empty':'Nothing here yet.',
     'toast.added':'Added','toast.saved':'Saved','toast.deleted':'Deleted','toast.copied':'copied',
     'toast.noFiles':'Nothing added','toast.needFiles':'Load music first','toast.noTracks':'No tracks',
@@ -959,14 +934,14 @@ const TRANSLATIONS = {
     'toast.loopOff':'Loop off',
     'toast.moved':'Moved',
     'undo.deleted':'Track deleted','chapter.noChapters':'No tracks in folder',
-    'selection.selected':'selected','selection.move':'Move','selection.deleteConfirm':'Delete selected tracks?','selection.deleted':'Deleted',
+    'selection.selected':'selected','selection.move':'Move',
     'perm.title':'Welcome!','perm.intro':'The app needs permissions:',
     'perm.music':'📁 Access to music and audio — to load tracks',
     'perm.photos':'🖼 Access to photos and videos — for book covers',
     'perm.note':'When you pick files, the system will prompt. Please allow access.',
     'perm.continue':'Continue',
     'about.title':'About',
-    'about.text':'<h4>Audio Player</h4><p>Full-featured player for <strong>music</strong> and <strong>audiobooks</strong>.</p><h4>Features</h4><ul><li>Two independent players with separate themes</li><li>12 color themes and 8 equalizer styles</li><li>Real Bass / Mid / Treble equalizer</li><li>Sleep timer and "Rewind on pause"</li><li>Chapter-tracks for audiobooks</li><li>Favorites, covers, folders</li><li>Ringtones from songs</li><li>Multi-select and move</li></ul><h4>Data</h4><p>Everything stored <strong>locally on device</strong>.</p><h4>Version</h4><p>Build: <strong>2.7</strong></p>',
+    'about.text':'<h4>Audio Player 2.8</h4><p>Full-featured player for <strong>music</strong> and <strong>audiobooks</strong>.</p><h4>Features</h4><ul><li>Two independent players with separate themes</li><li>12 color themes and 8 equalizer styles</li><li>Real Bass / Mid / Treble equalizer</li><li>Sleep timer and "Rewind on pause"</li><li>Chapter-tracks for audiobooks</li><li>Favorites, covers, folders</li><li>Ringtones from songs</li><li>Multi-select and move</li></ul><h4>Data</h4><p>Everything stored <strong>locally on device</strong>.</p>',
     'dev.title':'Developer',
     'dev.text':'<h4>Thank you!</h4><p>This app is <strong>completely free</strong> and made for everyone who loves music and audiobooks.</p><p>No ads, subscriptions or hidden fees.</p><h4>Support the developer</h4><p>If the app is useful — you can support its development with a card transfer:</p>'
   }
@@ -1297,15 +1272,6 @@ function dbPutCover(key, blob) { return new Promise((r,j) => {
     tx.onabort = () => j(tx.error);
   } catch(e) { j(e); }
 }); }
-function dbGetCoverKeys() { return new Promise((r) => {
-  if (!db) return r([]);
-  try {
-    const tx = db.transaction(STORE_COVERS, 'readonly');
-    const q = tx.objectStore(STORE_COVERS).getAllKeys();
-    q.onsuccess = () => r(q.result || []);
-    q.onerror = () => r([]);
-  } catch(e) { r([]); }
-}); }
 function dbGetCover(key) { return new Promise((r,j) => {
   if (!db) return r(null);
   try {
@@ -1373,13 +1339,6 @@ function saveFolderOrder(mode, realParentPath, order) { storage.set(folderOrderK
 
 /* === FAVORITES === */
 let favorites = new Set(JSON.parse(storage.get('ap-favorites', '[]')));
-let folderFavorites = new Set(JSON.parse(storage.get('ap-fav-folders', '[]')));
-function toggleFolderFav(realPath) {
-  if (folderFavorites.has(realPath)) { folderFavorites.delete(realPath); showToast(t('toast.removedFav')); }
-  else { folderFavorites.add(realPath); showToast(t('toast.addedFav')); }
-  storage.set('ap-fav-folders', JSON.stringify(Array.from(folderFavorites)));
-  renderLibrary();
-}
 function toggleFavorite(id) {
   if (favorites.has(id)) { favorites.delete(id); showToast(t('toast.removedFav')); }
   else { favorites.add(id); showToast(t('toast.addedFav')); }
@@ -1676,15 +1635,13 @@ function updateTimeDisplay() {
   updateChapterIndicator();
 }
 
-var __msPlayReqAt = 0, __msPlayConfirmed = false;
-function mediaSessionPlay() { __msPlayReqAt = Date.now(); __msPlayConfirmed = false; try { initAnalyser(); } catch(e) {} if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{}); if (!audio.paused) { setPlayButtonState(true); __msPlayConfirmed = true; return; } const pr = audio.play(); if (pr && pr.catch) pr.catch(() => { setTimeout(() => { const p2 = audio.play(); if (p2 && p2.catch) p2.catch(() => { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; }); }, 150); }); setPlayButtonState(true); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; }
-function mediaSessionPause() { if (Date.now() - __msPlayReqAt < 500 && !__msPlayConfirmed && audio.paused) return; audio.pause(); setPlayButtonState(false); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; }
-function mediaSessionToggle() { if (Date.now() - __msPlayReqAt < 500 && !__msPlayConfirmed) { mediaSessionPlay(); return; } if (audio.paused) mediaSessionPlay(); else mediaSessionPause(); }
+function mediaSessionPlay() { initAnalyser(); audio.play().catch(()=>{}); setPlayButtonState(true); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; }
+function mediaSessionPause() { audio.pause(); setPlayButtonState(false); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; }
+function mediaSessionToggle() { if (audio.paused) mediaSessionPlay(); else mediaSessionPause(); }
 if ('mediaSession' in navigator) {
   try {
-    try { navigator.mediaSession.setActionHandler('play', () => { try { if (!audio.src) { const n = getNextSong(); if (n) playSong(n); } else mediaSessionPlay(); } catch(e) {} }); } catch(e) {}
-    try { navigator.mediaSession.setActionHandler('pause', () => { try { mediaSessionPause(); } catch(e) {} }); } catch(e) {}
-    try { navigator.mediaSession.setActionHandler('playpause', () => { try { mediaSessionToggle(); } catch(e) {} }); } catch(e) {}
+    navigator.mediaSession.setActionHandler('play', mediaSessionPlay);
+    navigator.mediaSession.setActionHandler('pause', mediaSessionPause);
     navigator.mediaSession.setActionHandler('stop', stopPlayback);
     navigator.mediaSession.setActionHandler('previoustrack', () => { const p = getPrevSong(); if (p) playSong(p); });
     navigator.mediaSession.setActionHandler('nexttrack', () => { const n = getNextSong(); if (n) playSong(n); });
@@ -1934,17 +1891,11 @@ const EQ_PRESETS = {
   pop:{bass:3,mid:2,treble:4},
   rock:{bass:5,mid:-1,treble:4}
 };
-const EQ_PRESET_IDS = ['flat','bassboost','vocal','pop','rock','custom'];
+const EQ_PRESET_IDS = ['flat','bassboost','vocal','pop','rock'];
 let currentEqPreset = storage.get('ap-eq-preset', 'flat');
 function applyEQPreset(key) {
-  if (key === 'custom') {
-    eqBass = Number(storage.get('ap-eq-bass', '0')) || 0;
-    eqMid = Number(storage.get('ap-eq-mid', '0')) || 0;
-    eqTreble = Number(storage.get('ap-eq-treble', '0')) || 0;
-  } else {
-    const preset = EQ_PRESETS[key] || EQ_PRESETS.flat;
-    eqBass = preset.bass; eqMid = preset.mid; eqTreble = preset.treble;
-  }
+  const preset = EQ_PRESETS[key] || EQ_PRESETS.flat;
+  eqBass = preset.bass; eqMid = preset.mid; eqTreble = preset.treble;
   if (bassFilter) bassFilter.gain.value = eqBass;
   if (midFilter) midFilter.gain.value = eqMid;
   if (trebleFilter) trebleFilter.gain.value = eqTreble;
@@ -1985,7 +1936,7 @@ function bindEQSlider(id, band) {
     document.getElementById(id+'Val').textContent = `${val>0?'+':''}${val} dB`;
     currentEqPreset = null;
     storage.set('ap-eq-preset', 'custom');
-    document.querySelectorAll('#eqPresetGrid .eq-preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === 'custom'));
+    document.querySelectorAll('#eqPresetGrid .eq-preset-btn').forEach(b => b.classList.remove('active'));
   });
 }
 bindEQSlider('eqBass', 'bass');
@@ -2242,32 +2193,6 @@ document.getElementById('selectionMoveBtn').addEventListener('click', () => {
   buildMoveTree();
   showModal('moveFolderModal');
 });
-document.getElementById('selectionDeleteBtn').addEventListener('click', async () => {
-  if (selectedIds.size === 0) { showToast(t('selection.selected')); return; }
-  if (!confirm(`${t('selection.deleteConfirm')} (${selectedIds.size})`)) return;
-  const toDelete = songs.filter(x => selectedIds.has(x.id));
-  const snapshots = toDelete.map(x => ({name:x.name, album:x.album, duration:x.duration, hash:x.hash, blob:x.blob, date:x.date}));
-  let done = 0;
-  for (const song of toDelete) {
-    const idx = songs.indexOf(song);
-    if (idx < 0) continue;
-    if (currentIndex === idx) { stopPlayback(); currentIndex = -1; if (currentUrl) { URL.revokeObjectURL(currentUrl); currentUrl = null; } audio.removeAttribute('src'); updatePlayerUI(null); }
-    else if (currentIndex > idx) currentIndex--;
-    try { localStorage.removeItem('ap-pos-' + song.id); } catch(e) {}
-    try { await dbDelete(song.id); } catch(e) {}
-    favorites.delete(song.id);
-    done++;
-  }
-  storage.set('ap-favorites', JSON.stringify(Array.from(favorites)));
-  await loadLibrary();
-  exitSelectionMode();
-  showToast(`${t('selection.deleted')}: ${done}`);
-  showUndo(`${t('undo.deleted')}: ${done}`, async () => {
-    for (const sn of snapshots) { try { await dbAdd(sn); } catch(e) {} }
-    await loadLibrary();
-    showToast('Восстановлено');
-  });
-});
 
 async function moveSelectedTracks(destAlbum) {
   const count = selectedIds.size;
@@ -2309,47 +2234,45 @@ function setupLongPressSong(el, song) {
   el.addEventListener('pointercancel', onUp);
 }
 
-/* === RENDER LIBRARY === */
-let ctxMenuEl = null;
-function closeFolderCtxMenu() { if (ctxMenuEl) { ctxMenuEl.remove(); ctxMenuEl = null; } }
-document.addEventListener('click', e => { if (ctxMenuEl && !e.target.closest('.folder-ctx-menu') && !e.target.closest('.more-btn')) closeFolderCtxMenu(); });
-function showFolderCtxMenu(btn, realPath, folderName) {
-  closeFolderCtxMenu();
-  const menu = document.createElement('div');
-  menu.className = 'folder-ctx-menu';
-  const make = (ic, label, fn, danger) => {
-    const b = document.createElement('button');
-    if (danger) b.className = 'danger';
-    b.innerHTML = icon(ic, {size: 15}) + '<span>' + label + '</span>';
-    b.onclick = (e) => { e.stopPropagation(); closeFolderCtxMenu(); fn(); };
-    menu.appendChild(b);
-  };
-  make('folder', t('ctx.move'), () => openMoveFolder(realPath));
-  make('pencil', t('folder.rename'), () => openRenameFolder(realPath));
-  make('share', t('ctx.share'), () => {
-    const list = songs.filter(s => (s.album || '') === realPath || (s.album || '').startsWith(realPath + '/'));
-    shareSongs(list, folderName);
-  });
-  make('trash', t('btn.delete'), async () => {
-    if (!confirm(`Удалить папку «${folderName}»?`)) return;
-    await deleteFolder(realPath);
-  }, true);
-  document.body.appendChild(menu);
-  const r = btn.getBoundingClientRect();
-  menu.style.top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - menu.offsetHeight - 10)) + 'px';
-  menu.style.left = Math.max(8, Math.min(r.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 8)) + 'px';
-  ctxMenuEl = menu;
+/* === ITEM CONTEXT MENU === */
+const ctxMenuEl = document.createElement('div');
+ctxMenuEl.className = 'ctx-menu';
+document.body.appendChild(ctxMenuEl);
+let ctxMenuOpen = false;
+function closeItemMenu() {
+  if (!ctxMenuOpen) return;
+  ctxMenuOpen = false;
+  ctxMenuEl.classList.remove('open');
 }
+function openItemMenu(anchor, items) {
+  ctxMenuEl.innerHTML = '';
+  items.forEach(it => {
+    const btn = document.createElement('button');
+    btn.className = 'ctx-menu-item' + (it.danger ? ' danger' : '');
+    btn.innerHTML = `${icon(it.icon, {size:16})}<span>${it.label}</span>`;
+    btn.onclick = (ev) => { ev.stopPropagation(); closeItemMenu(); if (it.action) it.action(); };
+    ctxMenuEl.appendChild(btn);
+  });
+  ctxMenuEl.classList.add('open');
+  ctxMenuOpen = true;
+  const r = anchor.getBoundingClientRect();
+  const mw = ctxMenuEl.offsetWidth, mh = ctxMenuEl.offsetHeight;
+  let x = r.right - mw; if (x < 8) x = 8;
+  let y = r.bottom + 6;
+  if (y + mh > window.innerHeight - 8) y = Math.max(8, r.top - mh - 6);
+  ctxMenuEl.style.left = x + 'px';
+  ctxMenuEl.style.top = y + 'px';
+}
+document.addEventListener('pointerdown', (e) => { if (ctxMenuOpen && !ctxMenuEl.contains(e.target)) closeItemMenu(); }, true);
+window.addEventListener('scroll', closeItemMenu, true);
+window.addEventListener('resize', closeItemMenu);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeItemMenu(); });
 
+/* === RENDER LIBRARY === */
 function renderLibrary() {
   folderListEl.innerHTML = ''; songListEl.innerHTML = '';
   const subfolders = getSubfolders();
   const isFav = isFavoritesPath(currentPath);
-  const _baseForSort = toRealPath(currentPath);
-  subfolders.sort((a, b) => {
-    const pa = _baseForSort ? _baseForSort + '/' + a : a, pb = _baseForSort ? _baseForSort + '/' + b : b;
-    return (folderFavorites.has(pb) ? 1 : 0) - (folderFavorites.has(pa) ? 1 : 0);
-  });
   
   if (currentPath === "") {
     folderNav.style.display = 'none';
@@ -2401,14 +2324,24 @@ function renderLibrary() {
         <div class="folder-count">${count} ${t('lib.tracks')}${isInAB ? ` ${icon('volume', {size: 11})}` : ''}</div>
       </div>
       <div class="folder-actions">
-        <button class="icon-btn fav-btn${folderFavorites.has(realFullPath) ? ' active' : ''}">${icon('heart', {size: 14})}</button>
-        ${isProt ? '' : `<button class="icon-btn more-btn">${icon('more', {size: 14})}</button>`}
+        ${isProt ? '' : `
+          <button class="icon-btn more-btn">${icon('more-vertical', {size: 14})}</button>
+        `}
       </div>
     `;
     item.onclick = (e) => { if (e.target.closest('.folder-actions')) return; if (justDragged) return; enterFolder(folder); };
-    const fb = item.querySelector('.fav-btn'); if (fb) fb.onclick = (e) => { e.stopPropagation(); toggleFolderFav(realFullPath); };
-    const moreBtn = item.querySelector('.more-btn'); if (moreBtn) moreBtn.onclick = (e) => { e.stopPropagation(); showFolderCtxMenu(moreBtn, realFullPath, folder); };
     if (!isProt) {
+      const mb = item.querySelector('.more-btn'); if (mb) mb.onclick = (e) => {
+        e.stopPropagation();
+        openItemMenu(mb, [
+          { label: t('selection.move'), icon: 'folder-open', action: () => openMoveFolder(realFullPath) },
+          { label: t('btn.rename'), icon: 'pencil', action: () => openRenameFolder(realFullPath) },
+          { label: t('btn.delete'), icon: 'trash', danger: true, action: async () => {
+              if (!confirm(`Удалить папку «${folder}»?`)) return;
+              await deleteFolder(realFullPath);
+            } }
+        ]);
+      };
       setupDragHandle(item);
     }
     folderListEl.appendChild(item);
@@ -2448,9 +2381,7 @@ function renderLibrary() {
         </div>
         <div class="song-actions">
           ${favBtnHtml}
-          <button class="icon-btn move">${icon('folder-open', {size: 14})}</button>
-          <button class="icon-btn share">${icon('share', {size: 14})}</button>
-          <button class="icon-btn del">${icon('trash', {size: 14})}</button>
+          <button class="icon-btn more-btn">${icon('more-vertical', {size: 14})}</button>
         </div>
       `;
       item.onclick = (e) => {
@@ -2470,12 +2401,16 @@ function renderLibrary() {
         const fb = item.querySelector('.fav');
         if (fb) fb.onclick = (e) => { e.stopPropagation(); toggleFavorite(song.id); };
       }
-      item.querySelector('.move').onclick = (e) => { e.stopPropagation(); openMoveSong(song); };
-      item.querySelector('.share').onclick = (e) => { e.stopPropagation(); shareSongs([song], title); };
-      item.querySelector('.del').onclick = async (e) => {
+      const tb = item.querySelector('.more-btn'); if (tb) tb.onclick = (e) => {
         e.stopPropagation();
-        if (!confirm(`Удалить «${title}»?`)) return;
-        await deleteSongWithUndo(song, idx);
+        openItemMenu(tb, [
+          { label: t('selection.move'), icon: 'folder-open', action: () => openMoveSong(song) },
+          { label: t('btn.share'), icon: 'share', action: () => shareSongs([song], title) },
+          { label: t('btn.delete'), icon: 'trash', danger: true, action: async () => {
+              if (!confirm(`Удалить «${title}»?`)) return;
+              await deleteSongWithUndo(song, idx);
+            } }
+        ]);
       };
       setupLongPressSong(item, song);
     }
@@ -2484,14 +2419,6 @@ function renderLibrary() {
   if (subfolders.length === 0 && currentSongs.length === 0 && !(playerMode === 'music' && currentPath === '' && favorites.size > 0)) {
     songListEl.innerHTML = `<div class="empty"><div class="big">${icon('folder', {size: 56})}</div><p style="margin-bottom:15px;">${t('lib.empty')}</p></div>`;
   }
-  fitFolderNames();
-}
-function fitFolderNames() {
-  document.querySelectorAll('#folderList .folder-name').forEach(el => {
-    el.style.fontSize = '';
-    let size = 15;
-    while (size > 11 && el.scrollWidth > el.clientWidth + 1) { size -= 1; el.style.fontSize = size + 'px'; }
-  });
 }
 
 async function deleteSongWithUndo(song, idx) {
@@ -2535,30 +2462,12 @@ async function findCoverBlob(album) {
     tried.add(path);
     try {
       const blob = await dbGetCover(path);
-      if (blob && blob.size > 0) return blob;
+      if (blob) return blob;
     } catch(e) {}
     const parts = path.split('/');
     parts.pop();
     path = parts.join('/');
   }
-  try {
-    const root = await dbGetCover('');
-    if (root && root.size > 0) return root;
-  } catch(e) {}
-  try {
-    const wanted = (album || '').split('/').filter(Boolean).pop();
-    if (wanted) {
-      const keys = await dbGetCoverKeys();
-      const base = wanted.toLowerCase();
-      for (const k of keys) {
-        const seg = String(k).split('/').filter(Boolean).pop();
-        if (seg && seg.toLowerCase() === base) {
-          const blob = await dbGetCover(k);
-          if (blob && blob.size > 0) return blob;
-        }
-      }
-    }
-  } catch(e) {}
   return null;
 }
 async function showCoverForAlbum(album) {
@@ -2566,7 +2475,6 @@ async function showCoverForAlbum(album) {
   if (key === currentCoverKey && currentCoverUrl) return;
   currentCoverKey = key;
   if (currentCoverUrl) { try { URL.revokeObjectURL(currentCoverUrl); } catch(e) {} currentCoverUrl = null; }
-  abCoverImg.onerror = () => { abTitleBar.classList.remove('has-cover'); try { abCoverImg.removeAttribute('src'); } catch(e) {} };
   if (!key) {
     abTitleBar.classList.remove('has-cover');
     abCoverImg.removeAttribute('src');
@@ -2604,21 +2512,12 @@ function pickAudioFolder() {
   });
 }
 async function processFolderItems(items, basePath) {
-  const hasRelPaths = items.some(it => it.relativePath && it.relativePath.includes('/'));
-  if (!hasRelPaths && items.length) {
-    const asked = await askFolderName();
-    if (asked) items = items.map(it => ({file: it.file, relativePath: `${asked}/${it.file.name}`}));
-  }
   const audioItems = [];
   const imageByFolder = {};
-  const imageCandidates = {};
   for (const item of items) {
     const parts = (item.relativePath || item.file.name).split('/');
     const folder = parts.length > 1 ? parts.slice(0, -1).join('/') : '';
-    if (isImage(item.file)) {
-      if (!imageByFolder[folder]) { imageByFolder[folder] = item.file; imageCandidates[folder] = []; }
-      imageCandidates[folder].push(item.file);
-    }
+    if (isImage(item.file)) { if (!imageByFolder[folder]) imageByFolder[folder] = item.file; }
     else if (isLikelyAudio(item.file)) audioItems.push(item);
   }
   const audioGroups = {};
@@ -2632,49 +2531,33 @@ async function processFolderItems(items, basePath) {
     const targetPath = basePath ? (folder ? `${basePath}/${folder}` : basePath) : folder;
     await handleUpload(audioGroups[folder], targetPath);
   }
-  const scoreImg = f => {
-    const n = (f.name || '').toLowerCase();
-    let s = 0;
-    if (/cover|front|folder|poster|обложк/i.test(n)) s += 100;
-    if (/\.(jpg|jpeg|png|webp)$/i.test(n)) s += 10;
-    try { s += Math.min(50, Math.round(f.size / 200000)); } catch(e) {}
-    return s;
-  };
-  const savedCovers = [];
   for (const folder in imageByFolder) {
     const targetPath = basePath ? (folder ? `${basePath}/${folder}` : basePath) : folder;
-    let pick = imageByFolder[folder];
-    const cands = imageCandidates[folder] || [];
-    if (cands.length > 1) {
-      let best = null, bestScore = -1;
-      for (const f of cands) { const sc = scoreImg(f); if (sc > bestScore) { bestScore = sc; best = f; } }
-      if (best) pick = best;
-    }
-    try { await dbPutCover(targetPath, pick); if (pick && pick.size > 0) savedCovers.push(pick.name); } catch(e) {}
+    try { const existing = await dbGetCover(targetPath); if (!existing) await dbPutCover(targetPath, imageByFolder[folder]); } catch(e) {}
   }
   currentCoverKey = null;
   if (playerMode === 'audiobooks' && currentIndex >= 0) {
     const s = songs[currentIndex];
     if (s) showCoverForAlbum(s.album || '');
   }
-  if (savedCovers.length) showToast('🖼 ' + savedCovers.join(', '));
 }
-document.getElementById('uploadBtn').addEventListener('click', e => {
-  e.stopPropagation();
-  document.getElementById('uploadMenu').classList.toggle('open');
-});
-document.addEventListener('click', e => {
-  const m = document.getElementById('uploadMenu');
-  if (m && !e.target.closest('.upload-menu-wrap')) m.classList.remove('open');
-});
-document.getElementById('uploadFilesItem').addEventListener('click', async () => {
-  document.getElementById('uploadMenu').classList.remove('open');
+document.getElementById('fileInputBtn').addEventListener('click', async () => {
   const items = await pickAudioFiles();
   if (items.length) await handleUpload(items, toRealPath(currentPath));
 });
-document.getElementById('uploadFolderItem').addEventListener('click', async () => {
-  document.getElementById('uploadMenu').classList.remove('open');
+document.getElementById('folderInputBtn').addEventListener('click', async () => {
   const items = await pickAudioFolder();
+  if (!items.length) return;
+  await processFolderItems(items, toRealPath(currentPath));
+});
+fileInput.addEventListener('change', async e => {
+  const files = Array.from(e.target.files || []); e.target.value = '';
+  const items = files.filter(isLikelyAudio).map(f => ({file: f}));
+  if (items.length) await handleUpload(items, toRealPath(currentPath));
+});
+folderInput.addEventListener('change', async e => {
+  const files = Array.from(e.target.files || []); e.target.value = '';
+  const items = files.filter(f => isLikelyAudio(f) || isImage(f)).map(f => ({file: f, relativePath: f.webkitRelativePath}));
   if (!items.length) return;
   await processFolderItems(items, toRealPath(currentPath));
 });
@@ -2760,7 +2643,6 @@ function updatePlayerUI(song) {
 async function playSong(song, forceStart = false) {
   const idx = songs.indexOf(song);
   if (idx < 0) { showToast(t('toast.noTracks')); return; }
-  if (previewAudio) stopCutPreview();
   initAnalyser();
   if (currentIndex >= 0 && songs[currentIndex] && currentIndex !== idx && !audio.paused) { saveSongPos(songs[currentIndex], audio.currentTime); saveFolderState(playingPath); }
   let blob;
@@ -2773,7 +2655,7 @@ async function playSong(song, forceStart = false) {
   audio.playbackRate = parseFloat(storage.get('ap-speed-' + playerMode, '1')) || 1;
   const onLoaded = function() { audio.removeEventListener('loadedmetadata', onLoaded); changingSrc = false; if (savedPos > 0 && savedPos < audio.duration) { try { audio.currentTime = savedPos; } catch(e) {} } };
   audio.addEventListener('loadedmetadata', onLoaded);
-  audio.play().catch(err => { console.error(err); showToast('✗'); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; });
+  audio.play().catch(err => { console.error(err); showToast('✗'); });
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
   updatePlayerUI(song); updateMediaSession(song); renderLibrary(); renderChaptersPopup(); updateFavUI();
   showCoverForAlbum(song.album || '');
@@ -2834,9 +2716,7 @@ function showSeekAnim(btn, text, dir) {
 }
 
 audio.addEventListener('play', () => {
-  try { __msPlayConfirmed = true; } catch(e) {}
   if (isFadingOut) { clearInterval(fadeOutInterval); fadeOutInterval = null; isFadingOut = false; audio.volume = 1; cancelSleepTimer(); }
-  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
   eqContainer.classList.add('playing'); setPlayButtonState(true);
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
 });
@@ -3221,25 +3101,6 @@ document.getElementById('dupOverwriteBtn').onclick = () => { closeModal('dupModa
 document.getElementById('dupSkipAllBtn').onclick = () => { closeModal('dupModal'); if (dupResolver) { dupResolver('skipAll'); dupResolver = null; } };
 document.getElementById('dupOverwriteAllBtn').onclick = () => { closeModal('dupModal'); if (dupResolver) { dupResolver('overwriteAll'); dupResolver = null; } };
 let destResolver = null;
-let folderNameResolver = null;
-function askFolderName() {
-  return new Promise(resolve => {
-    folderNameResolver = resolve;
-    document.getElementById('askFolderNameInput').value = '';
-    showModal('folderNameModal');
-    setTimeout(() => { const el = document.getElementById('askFolderNameInput'); if (el) el.focus(); }, 60);
-  });
-}
-document.getElementById('askFolderNameOk').addEventListener('click', () => {
-  const v = document.getElementById('askFolderNameInput').value.trim();
-  closeModal('folderNameModal');
-  if (folderNameResolver) { folderNameResolver(v || null); folderNameResolver = null; }
-});
-document.getElementById('askFolderNameCancel').addEventListener('click', () => {
-  closeModal('folderNameModal');
-  if (folderNameResolver) { folderNameResolver(null); folderNameResolver = null; }
-});
-
 function askDestination(albumFromFile, count) {
   return new Promise(resolve => {
     document.getElementById('destCount').textContent = count;
@@ -3331,8 +3192,6 @@ setIcon('moveCurIcon', 'folder-open', {size: 16});
 setIcon('delFolderIcon', 'trash', {size: 14});
 setIcon('fileIcon', 'plus', {size: 16});
 setIcon('folderInputIcon', 'folder', {size: 16});
-setIcon('uploadIcon', 'upload', {size: 16});
-setIcon('folderNameModalIcon', 'folder', {size: 18});
 setIcon('newFolderIcon', 'folder-plus', {size: 16});
 setIcon('shareIcon', 'download', {size: 16});
 setIcon('importIcon', 'upload', {size: 16});
@@ -3562,159 +3421,5 @@ document.getElementById('permContinue').addEventListener('click', () => {
   await restoreLastMode();
 })();
 </script>
-
-<!-- === СБОРКА 2.2 · BLUETOOTH === -->
-<style>
-  #ap-bt-status.ok{color:var(--accent);font-weight:600}
-</style>
-<script>
-(function(){
-  'use strict';
-  var BT_OK = ('bluetooth' in navigator) && window.isSecureContext;
-
-  var L = {
-    ru:{label:'Bluetooth-устройство',connect:'Подключить',disconnect:'Отключить',
-        searching:'Поиск устройств…',none:'Не подключено',last:'Последнее',
-        off:'Устройство отключено',cancel:'Выбор отменён',err:'Ошибка: ',
-        unsup:'Web Bluetooth недоступен (нужен Chrome по HTTPS)'},
-    en:{label:'Bluetooth device',connect:'Connect',disconnect:'Disconnect',
-        searching:'Searching…',none:'Not connected',last:'Last',
-        off:'Device disconnected',cancel:'Cancelled',err:'Error: ',
-        unsup:'Web Bluetooth unavailable (needs Chrome over HTTPS)'}
-  };
-  function btLang(){
-    try{ if(typeof currentLang === 'string') return currentLang; }catch(e){}
-    var a = document.querySelector('.lang-switch button.active');
-    return (a && a.dataset.lang) || 'ru';
-  }
-  function T(k){ return (L[btLang()] || L.ru)[k] || L.ru[k]; }
-
-  function stGet(k){
-    try{ var v = storage.get(k, null); if(v !== null && v !== undefined) return v; }catch(e){}
-    try{ return localStorage.getItem(k); }catch(e){}
-    return null;
-  }
-  function stSet(k, v){
-    try{ storage.set(k, v); return; }catch(e){}
-    try{ localStorage.setItem(k, v); }catch(e){}
-  }
-
-  function toast(msg){
-    try{ if(typeof showToast === 'function'){ showToast(msg); return; } }catch(e){}
-    try{
-      var d = document.getElementById('toast');
-      if(d){ d.textContent = msg; d.classList.add('show');
-        clearTimeout(toast._h);
-        toast._h = setTimeout(function(){ d.classList.remove('show'); }, 2500);
-        return; }
-    }catch(e){}
-    console.log(msg);
-  }
-
-  var state = { device:null, battChar:null, batt:null,
-                name: stGet('ap-bt-name') || '', busy:false };
-  var row, btn, status;
-
-  function buildUI(){
-    var sect = document.getElementById('sect-general');
-    if(!sect || document.getElementById('ap-bt-row')) return;
-    row = document.createElement('div');
-    row.className = 'settings-row';
-    row.id = 'ap-bt-row';
-    row.innerHTML =
-      '<div><div class="label" data-i18n="settings.bt.label">' + L.ru.label + '</div>' +
-      '<div class="desc" id="ap-bt-status">' + T('none') + '</div></div>' +
-      '<button class="btn secondary small" id="ap-bt-btn">' + T('connect') + '</button>';
-    var anchor = document.getElementById('compressToggle');
-    var anchorRow = anchor && anchor.closest ? anchor.closest('.settings-row') : null;
-    if(anchorRow && anchorRow.parentNode === sect) anchorRow.insertAdjacentElement('afterend', row);
-    else sect.appendChild(row);
-    btn = document.getElementById('ap-bt-btn');
-    status = document.getElementById('ap-bt-status');
-    btn.addEventListener('click', connectBT);
-  }
-
-  function updateUI(){
-    if(!status) buildUI();
-    if(!status) return;
-    if(!BT_OK){
-      btn.style.display = 'none';
-      status.textContent = T('unsup');
-      status.classList.remove('ok');
-      return;
-    }
-    btn.style.display = '';
-    if(state.device){
-      btn.textContent = T('disconnect');
-      status.textContent = state.name + (state.batt !== null ? ' · ' + state.batt + '%' : '');
-      status.classList.add('ok');
-    } else {
-      btn.textContent = T('connect');
-      status.textContent = state.busy ? T('searching')
-        : (state.name ? T('last') + ': ' + state.name : T('none'));
-      status.classList.remove('ok');
-    }
-  }
-
-  function onLost(){
-    state.device = null; state.battChar = null; state.batt = null;
-    toast(T('off'));
-    updateUI();
-  }
-
-  async function connectBT(){
-    if(state.device){ state.device.gatt.disconnect(); return; }
-    if(!BT_OK){ toast(T('unsup')); return; }
-    state.busy = true; updateUI();
-    try{
-      state.device = await navigator.bluetooth.requestDevice({
-        acceptAllDevices: true,
-        optionalServices: ['battery_service']
-      });
-      state.device.addEventListener('gattserverdisconnected', onLost);
-      var server = await state.device.gatt.connect();
-      state.name = state.device.name || 'Bluetooth';
-      stSet('ap-bt-name', state.name);
-      try{
-        var svc = await server.getPrimaryService('battery_service');
-        state.battChar = await svc.getCharacteristic('battery_level');
-        var read = async function(){
-          try{
-            var v = await state.battChar.readValue();
-            state.batt = v.getUint8(0);
-            updateUI();
-          }catch(e){}
-        };
-        await read();
-        await state.battChar.startNotifications();
-        state.battChar.addEventListener('characteristicvaluechanged', read);
-      }catch(e){ state.batt = null; }
-      toast('✓ ' + state.name);
-    }catch(err){
-      if(state.device && state.device.gatt.connected !== true) state.device = null;
-      toast(err && err.name === 'NotFoundError' ? T('cancel')
-        : T('err') + ((err && (err.message || err.name)) || ''));
-    }
-    state.busy = false; updateUI();
-  }
-
-  try{
-    if(typeof applyLanguage === 'function'){
-      var _al = applyLanguage;
-      applyLanguage = function(){ _al(); updateUI(); };
-    }
-  }catch(e){}
-  document.addEventListener('click', function(e){
-    if(e.target.closest && e.target.closest('.lang-switch button')) setTimeout(updateUI, 0);
-  }, true);
-
-  if(document.readyState === 'loading'){
-    document.addEventListener('DOMContentLoaded', function(){ buildUI(); updateUI(); });
-  } else {
-    buildUI(); updateUI();
-  }
-})();
-</script>
-<!-- === КОНЕЦ СБОРКИ 2.2 · BLUETOOTH === -->
 </body>
 </html>
